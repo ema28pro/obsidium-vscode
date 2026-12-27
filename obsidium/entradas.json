@@ -1,0 +1,23 @@
+{
+	"version": "b0a88f1ae0e77a6c2f8c67a67ff4f514ab307a97",
+	"entradas": [
+		"src/vs/code/browser/workbench/workbench.ts",
+		"src/vs/editor/common/services/editorWebWorkerMain.ts",
+		"src/vs/workbench/api/worker/extensionHostWorkerMain.ts",
+		"src/vs/workbench/contrib/notebook/common/services/notebookWebWorkerMain.ts",
+		"src/vs/workbench/services/languageDetection/browser/languageDetectionWebWorkerMain.ts",
+		"src/vs/workbench/services/search/worker/localFileSearchMain.ts",
+		"src/vs/workbench/contrib/output/common/outputLinkComputerMain.ts",
+		"src/vs/workbench/services/textMate/browser/backgroundTokenization/worker/textMateTokenizationWorker.workerMain.ts",
+		"src/vs/workbench/services/keybinding/browser/keyboardLayouts/layout.contribution.linux.ts",
+		"src/vs/workbench/services/keybinding/browser/keyboardLayouts/layout.contribution.darwin.ts",
+		"src/vs/workbench/services/keybinding/browser/keyboardLayouts/layout.contribution.win.ts",
+		"src/vs/workbench/api/node/extensionHostProcess.ts"
+	],
+	"extra": [
+		"src/bootstrap-meta.ts",
+		"src/bootstrap-node.ts",
+		"src/vs/base/node/unc.ts",
+		"src/vs/platform/agentHost/browser/nullAgentHostService.ts"
+	]
+}
