@@ -28,7 +28,7 @@ export async function spawnRipgrepCmd(config: IFileQuery, folderQuery: IFolderQu
 	};
 }
 
-function getRgArgs(config: IFileQuery, folderQuery: IFolderQuery, includePattern?: glob.IExpression, excludePattern?: glob.IExpression, numThreads?: number, excludeExceptions?: readonly string[]) {
+export function getRgArgs(config: IFileQuery, folderQuery: IFolderQuery, includePattern?: glob.IExpression, excludePattern?: glob.IExpression, numThreads?: number, excludeExceptions?: readonly string[]) {
 	const args = ['--files', '--hidden', '--case-sensitive', '--no-require-git'];
 
 	const ignoreGlobCase = config.ignoreGlobCase || folderQuery.ignoreGlobCase;

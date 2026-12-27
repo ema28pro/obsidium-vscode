@@ -258,6 +258,17 @@ export class ExtensionsViewletViewsContribution extends Disposable implements IW
 			}));
 		}
 
+		viewDescriptors.push({
+			id: 'workbench.views.extensions.obsidiumBuiltin',
+			name: localize2('obsidiumBuiltin', "Built-in"),
+			ctorDescriptor: new SyncDescriptor(StaticQueryExtensionsView, [{ query: '@builtin' }]),
+			when: DefaultViewsContext,
+			weight: 60,
+			order: 1.5,
+			collapsed: true,
+			canToggleVisibility: true
+		});
+
 		/*
 		 * Default popular extensions view
 		 * Separate view for popular extensions required as we need to show popular and recommended sections

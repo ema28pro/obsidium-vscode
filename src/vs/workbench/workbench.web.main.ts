@@ -105,13 +105,11 @@ import { IWebContentExtractorService, NullWebContentExtractorService, ISharedWeb
 import { IMcpGalleryManifestService } from '../platform/mcp/common/mcpGalleryManifest.js';
 import { WorkbenchMcpGalleryManifestService } from './services/mcp/browser/mcpGalleryManifestService.js';
 import { UserDataSyncResourceProviderService } from '../platform/userDataSync/common/userDataSyncResourceProvider.js';
-import { IAgentHostService } from '../platform/agentHost/common/agentService.js';
-import { EditorRemoteAgentHostServiceClient } from './services/agentHost/browser/editorRemoteAgentHostServiceClient.js';
-import { IRemoteAgentHostService } from '../platform/agentHost/common/remoteAgentHostService.js';
-import { EditorWindowRemoteAgentHostService } from '../platform/agentHost/browser/remoteAgentHostServiceImpl.js';
-import { BrowserAgentHostDebugLogsExportService, IAgentHostDebugLogsExportService } from './contrib/chat/browser/actions/exportAgentHostDebugLogsAction.js';
-import './services/agentHost/browser/webAgentHostEnablementService.js';
-
+// [obsidium-defer] diferido: import { IAgentHostService } from '../platform/agentHost/common/agentService.js';
+// [obsidium-defer] diferido: import { EditorRemoteAgentHostServiceClient } from './services/agentHost/browser/editorRemoteAgentHostServiceClient.js';
+// [obsidium-defer] diferido: import { IRemoteAgentHostService } from '../platform/agentHost/common/remoteAgentHostService.js';
+// [obsidium-defer] diferido: import { EditorWindowRemoteAgentHostService } from '../platform/agentHost/browser/remoteAgentHostServiceImpl.js';
+// [obsidium-defer] diferido: import { BrowserAgentHostDebugLogsExportService, IAgentHostDebugLogsExportService } from './contrib/chat/browser/actions/exportAgentHostDebugLogsAction.js';// [obsidium-defer] diferido: ./services/agentHost/browser/webAgentHostEnablementService.js
 registerSingleton(IWorkbenchExtensionManagementService, ExtensionManagementService, InstantiationType.Delayed);
 registerSingleton(IAccessibilityService, AccessibilityService, InstantiationType.Delayed);
 registerSingleton(IContextMenuService, ContextMenuService, InstantiationType.Delayed);
@@ -132,9 +130,9 @@ registerSingleton(ILanguagePackService, WebLanguagePacksService, InstantiationTy
 registerSingleton(IWebContentExtractorService, NullWebContentExtractorService, InstantiationType.Delayed);
 registerSingleton(ISharedWebContentExtractorService, NullSharedWebContentExtractorService, InstantiationType.Delayed);
 registerSingleton(IMcpGalleryManifestService, WorkbenchMcpGalleryManifestService, InstantiationType.Delayed);
-registerSingleton(IAgentHostService, EditorRemoteAgentHostServiceClient, InstantiationType.Delayed);
-registerSingleton(IRemoteAgentHostService, EditorWindowRemoteAgentHostService, InstantiationType.Delayed);
-registerSingleton(IAgentHostDebugLogsExportService, BrowserAgentHostDebugLogsExportService, InstantiationType.Delayed);
+// [obsidium-defer] diferido: registerSingleton(IAgentHostService, EditorRemoteAgentHostServiceClient, InstantiationType.Delayed);
+// [obsidium-defer] diferido: registerSingleton(IRemoteAgentHostService, EditorWindowRemoteAgentHostService, InstantiationType.Delayed);
+// [obsidium-defer] diferido: registerSingleton(IAgentHostDebugLogsExportService, BrowserAgentHostDebugLogsExportService, InstantiationType.Delayed);
 
 //#endregion
 
@@ -195,3 +193,15 @@ import './contrib/processExplorer/browser/processExplorer.web.contribution.js';
 import './contrib/browserView/browser/browserView.contribution.js';
 
 //#endregion
+
+import '../obsidium/zoomActions.js';
+import '../obsidium/importActions.js';
+import '../obsidium/startupProgress.js';
+import '../obsidium/performanceSettings.js';
+import '../obsidium/chatAvailability.js';
+import '../obsidium/disableAllExtensions.js';
+import '../obsidium/copilotMode.js';
+import '../obsidium/gitRepositories.js';
+import '../obsidium/openFiles.js';
+import '../obsidium/commitMessage.js';
+import '../obsidium/version.js';

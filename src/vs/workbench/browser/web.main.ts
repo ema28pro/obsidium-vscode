@@ -1,3 +1,4 @@
+import { connectUserFiles, createUserFiles, resetUserFiles } from '../../obsidium/userFiles.js';
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -370,6 +371,7 @@ export class BrowserMain extends Disposable {
 		const remoteAgentService = this._register(new RemoteAgentService(remoteSocketFactoryService, userDataProfileService, environmentService, productService, remoteAuthorityResolverService, signService, logService));
 		serviceCollection.set(IRemoteAgentService, remoteAgentService);
 		this._register(RemoteFileSystemProviderClient.register(remoteAgentService, fileService, logService));
+		connectUserFiles(fileService, remoteAgentService, logService);
 
 		// Default Account
 		const defaultAccountService = this._register(new DefaultAccountService(productService));
@@ -559,7 +561,7 @@ export class BrowserMain extends Disposable {
 			logService.info('Using in-memory user data provider');
 			userDataProvider = new InMemoryFileSystemProvider();
 		}
-		fileService.registerProvider(Schemas.vscodeUserData, userDataProvider);
+		fileService.registerProvider(Schemas.vscodeUserData, this._register(createUserFiles(userDataProvider, logService)));
 
 		// Local file access (if supported by browser)
 		if (WebFileSystemAccess.supported(mainWindow)) {
@@ -594,6 +596,7 @@ export class BrowserMain extends Disposable {
 
 				if (result.confirmed) {
 					try {
+						await resetUserFiles();
 						await provider?.reset();
 						if (storageService instanceof BrowserStorageService) {
 							await storageService.clear();

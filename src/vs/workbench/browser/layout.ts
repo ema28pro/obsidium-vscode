@@ -4124,6 +4124,17 @@ class LayoutStateModel extends Disposable {
 			}
 		}
 
+		const navigation = mainWindow.performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+		if (this.contextService.getWorkbenchState() === WorkbenchState.EMPTY && navigation?.type !== 'reload') {
+			this.stateCache.set(LayoutStateKeys.SIDEBAR_HIDDEN.name, false);
+			this.stateCache.set(LayoutStateKeys.AUXILIARYBAR_HIDDEN.name, true);
+			this.stateCache.set(LayoutStateKeys.PANEL_HIDDEN.name, true);
+			this.stateCache.set(LayoutStateKeys.EDITOR_HIDDEN.name, false);
+			for (const key of [SidebarPart.activeViewletSettingsKey, AuxiliaryBarPart.activeViewSettingsKey, PanelPart.activePanelSettingsKey]) {
+				this.storageService.remove(key, StorageScope.WORKSPACE);
+			}
+		}
+
 		// Apply legacy settings
 		this.stateCache.set(LayoutStateKeys.ACTIVITYBAR_HIDDEN.name, this.isActivityBarHidden());
 		this.stateCache.set(LayoutStateKeys.STATUSBAR_HIDDEN.name, !this.configurationService.getValue(LegacyWorkbenchLayoutSettings.STATUSBAR_VISIBLE));
@@ -4157,7 +4168,7 @@ class LayoutStateModel extends Disposable {
 			if (
 				this.isNew[StorageScope.APPLICATION] &&
 				configuration.value !== 'hidden' &&
-				!this.configurationService.getValue<boolean>(ChatAIDisabledSettingId)
+				!this.configurationService.getValue<boolean>(ChatAIDisabledSettingId) && (globalThis as { __OBSIDIUM_CHAT_ENABLED__?: boolean }).__OBSIDIUM_CHAT_ENABLED__ !== false
 			) {
 				return false;
 			}

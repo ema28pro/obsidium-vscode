@@ -479,7 +479,7 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 			result = local.filter(e => !e.isBuiltin && matchingText(e));
 			result = this.sortExtensions(result, options);
 		} else {
-			result = local.filter(e => (!e.isBuiltin || e.outdated || e.runtimeState !== undefined) && matchingText(e));
+			result = local.filter(e => (!e.isBuiltin || value || includedCategories.length || e.outdated || e.runtimeState !== undefined) && matchingText(e));
 			const runningExtensionsById = runningExtensions.reduce((result, e) => { result.set(e.identifier.value, e); return result; }, new ExtensionIdentifierMap<IExtensionDescription>());
 
 			const defaultSort = (e1: IExtension, e2: IExtension) => {
@@ -536,7 +536,8 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 				...deprecated.sort(defaultSort),
 				...outdated.sort(defaultSort),
 				...actionRequired.sort(defaultSort),
-				...noActionRequired.sort(defaultSort)
+				...noActionRequired.filter(e => !e.isBuiltin).sort(defaultSort),
+				...noActionRequired.filter(e => e.isBuiltin).sort(defaultSort)
 			];
 		}
 		return result;

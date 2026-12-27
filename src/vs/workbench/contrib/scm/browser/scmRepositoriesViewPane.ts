@@ -686,9 +686,7 @@ export class SCMRepositoriesViewPane extends ViewPane {
 			const actions = collectContextMenuActions(menu);
 
 			const disposables = new DisposableStore();
-			const actionRunner = new RepositoryActionRunner(() => {
-				return this.getTreeSelection();
-			});
+			const actionRunner = new RepositoryActionRunner(() => []);
 			disposables.add(actionRunner);
 			disposables.add(actionRunner.onWillRun(() => this.tree.domFocus()));
 

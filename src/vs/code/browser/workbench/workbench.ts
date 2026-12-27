@@ -1,3 +1,5 @@
+import { isChatStartupEnabled as __obsidiumIsChatStartupEnabled, setChatStartupFlag as __obsidiumSetChatStartupFlag, showChatChunkLoadError as __obsidiumShowChatChunkLoadError } from '../../../obsidium/startupChat.js';
+import { registerNoChatServices as __obsidiumRegisterNoChatServices } from '../../../obsidium/noChat/index.js';
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -601,7 +603,7 @@ function readCookie(name: string): string | undefined {
 	return undefined;
 }
 
-(function () {
+(async function () {
 
 	// This script running at all means the page scripts were not blocked or rewritten.
 	// eslint-disable-next-line eslint-js/no-restricted-syntax
@@ -618,6 +620,20 @@ function readCookie(name: string): string | undefined {
 	const secretStorageKeyPath = readCookie('vscode-secret-key-path');
 	const secretStorageCrypto = secretStorageKeyPath && ServerKeyedAESCrypto.supported()
 		? new ServerKeyedAESCrypto(secretStorageKeyPath) : new TransparentCrypto();
+
+	// Decidir antes de crear el workbench: si falta chat, nunca se importa su chunk.
+	const __chatEnabled = __obsidiumIsChatStartupEnabled(config.productConfiguration, product);
+	__obsidiumSetChatStartupFlag(__chatEnabled);
+	if (__chatEnabled) {
+		try {
+			await import('../../../obsidium/chat.js');
+		} catch (error) {
+			__obsidiumShowChatChunkLoadError(mainWindow.document, error);
+			return;
+		}
+	} else {
+		__obsidiumRegisterNoChatServices();
+	}
 
 	// Create workbench
 	create(mainWindow.document.body, {

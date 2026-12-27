@@ -14,6 +14,7 @@ import { IPagedRenderer } from '../../../../base/browser/ui/list/listPaging.js';
 import { IExtension, ExtensionContainers, ExtensionState, IExtensionsWorkbenchService, IExtensionsViewState } from '../common/extensions.js';
 import { ManageExtensionAction, ExtensionStatusLabelAction, RemoteInstallAction, ExtensionStatusAction, LocalInstallAction, ButtonWithDropDownExtensionAction, InstallDropdownAction, InstallingLabelAction, ButtonWithDropdownExtensionActionViewItem, DropDownExtensionAction, WebInstallAction, MigrateDeprecatedExtensionAction, SetLanguageAction, ClearLanguageAction, UpdateAction } from './extensionsActions.js';
 import { areSameExtensions } from '../../../../platform/extensionManagement/common/extensionManagementUtil.js';
+import { localize } from '../../../../nls.js';
 import { RatingsWidget, InstallCountWidget, RecommendationWidget, RemoteBadgeWidget, ExtensionPackCountWidget as ExtensionPackBadgeWidget, SyncIgnoredWidget, ExtensionHoverWidget, ExtensionRuntimeStatusWidget, ExtensionRestartRequiredWidget, PreReleaseBookmarkWidget, PublisherWidget, ExtensionKindIndicatorWidget, ExtensionIconWidget, ExtensionWidget } from './extensionsWidgets.js';
 import { IExtensionService } from '../../../services/extensions/common/extensions.js';
 import { IWorkbenchExtensionEnablementService } from '../../../services/extensionManagement/common/extensionManagement.js';
@@ -79,6 +80,9 @@ export class Renderer implements IPagedRenderer<IExtension, ITemplateData> {
 		const headerContainer = append(details, $('.header-container'));
 		const header = append(headerContainer, $('.header'));
 		const name = append(header, $('span.name'));
+		const builtin = append(header, $('span.obsidium-builtin'));
+		builtin.textContent = localize('builtin', "Built-in");
+		builtin.style.cssText = 'flex-shrink:0;margin-left:8px;padding:0 5px;border-radius:4px;font-size:10px;line-height:15px;color:var(--vscode-badge-foreground);background:var(--vscode-badge-background)';
 		const restartRequired = append(header, $('span.restart-required'));
 		const installCount = append(header, $('span.install-count'));
 		const ratings = append(header, $('span.ratings'));
@@ -133,6 +137,11 @@ export class Renderer implements IPagedRenderer<IExtension, ITemplateData> {
 			new class extends ExtensionWidget {
 				render(): void {
 					element.classList.toggle('deprecated', !!this.extension?.deprecationInfo);
+				}
+			}(),
+			new class extends ExtensionWidget {
+				render(): void {
+					builtin.style.display = this.extension?.isBuiltin ? '' : 'none';
 				}
 			}(),
 			iconWidget,

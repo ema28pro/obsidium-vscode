@@ -1,3 +1,4 @@
+import { RustSearch } from '../../../../obsidium/search.js';
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,6 +45,10 @@ export class RemoteSearchService extends SearchService {
 		const searchProvider = this.instantiationService.createInstance(LocalFileSearchWorkerClient);
 		this.registerSearchResultProvider(Schemas.file, SearchProviderType.file, searchProvider);
 		this.registerSearchResultProvider(Schemas.file, SearchProviderType.text, searchProvider);
+		const rustSearch = this.instantiationService.createInstance(RustSearch);
+		this.registerSearchResultProvider(Schemas.vscodeRemote, SearchProviderType.file, rustSearch);
+		this.registerSearchResultProvider(Schemas.vscodeRemote, SearchProviderType.text, rustSearch);
+		this.registerSearchResultProvider(Schemas.vscodeUserData, SearchProviderType.text, rustSearch);
 	}
 }
 

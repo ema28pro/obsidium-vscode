@@ -14,6 +14,9 @@ import { InstantiationType, registerSingleton } from '../../../../platform/insta
 import { CancellationToken } from '../../../../base/common/cancellation.js';
 import { IExtensionGalleryService } from '../../../../platform/extensionManagement/common/extensionManagement.js';
 import { ILogService } from '../../../../platform/log/common/log.js';
+import { IExtensionManagementService } from '../../../../platform/extensionManagement/common/extensionManagement.js';
+import { ILanguagePackService } from '../../../../platform/languagePacks/common/languagePacks.js';
+import { IProgressService, ProgressLocation } from '../../../../platform/progress/common/progress.js';
 
 const localeStorage = new class LocaleStorage {
 
@@ -58,13 +61,26 @@ export class WebLocaleService implements ILocaleService {
 	constructor(
 		@IDialogService private readonly dialogService: IDialogService,
 		@IHostService private readonly hostService: IHostService,
-		@IProductService private readonly productService: IProductService
+		@IProductService private readonly productService: IProductService,
+		@IExtensionManagementService private readonly extensionManagementService: IExtensionManagementService,
+		@ILanguagePackService private readonly languagePackService: ILanguagePackService,
+		@IProgressService private readonly progressService: IProgressService
 	) { }
 
 	async setLocale(languagePackItem: ILanguagePackItem, _skipDialog = false): Promise<void> {
 		const locale = languagePackItem.id;
 		if (locale === Language.value() || (!locale && Language.value() === navigator.language.toLowerCase())) {
 			return;
+		}
+		if (locale && languagePackItem.galleryExtension && !(await this.languagePackService.getInstalledLanguages()).some(installed => installed.id === locale)) {
+			if (languagePackItem.galleryExtension.publisher.toLowerCase() !== 'ms-ceintl') {
+				await this.dialogService.info(localize('installDisplayLanguagePack', "Install the language pack extension {0} first.", languagePackItem.extensionId ?? locale));
+				return;
+			}
+			await this.progressService.withProgress(
+				{ location: ProgressLocation.Notification, title: localize('installingDisplayLanguage', "Installing {0} language support...", languagePackItem.label) },
+				() => this.extensionManagementService.installFromGallery(languagePackItem.galleryExtension!, { isMachineScoped: false })
+			);
 		}
 		if (locale) {
 			localeStorage.setLocale(locale);

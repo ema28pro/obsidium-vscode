@@ -461,7 +461,8 @@ export class ChatEntitlementService extends Disposable implements IChatEntitleme
 		}
 
 		if (!productService.defaultChatAgent) {
-			return; // we need a default chat agent configured going forward from here
+			ChatEntitlementContextKeys.Setup.hidden.bindTo(this.contextKeyService).set(true);
+			return;
 		}
 
 		const context = this.context = new Lazy(() => this._register(instantiationService.createInstance(ChatEntitlementContext)));
@@ -1691,7 +1692,7 @@ export class ChatEntitlementContext extends Disposable {
 	private _forceHidden = false;
 
 	private withConfiguration(state: IChatEntitlementContextState): IChatEntitlementContextState {
-		if (this._forceHidden || this.configurationService.getValue(ChatAIDisabledSettingId) === true) {
+		if (this._forceHidden || !((globalThis as { __OBSIDIUM_CHAT_ENABLED__?: boolean }).__OBSIDIUM_CHAT_ENABLED__ !== false) || this.configurationService.getValue(ChatAIDisabledSettingId) === true) {
 			return {
 				...state,
 				hidden: true

@@ -15,15 +15,13 @@ import { LanguageConfigurationFileHandler } from '../../contrib/codeEditor/commo
 import { StatusBarItemsExtensionPoint } from './statusBarExtensionPoint.js';
 import { CSSExtensionPoint } from '../../services/themes/browser/cssExtensionPoint.js';
 
-// --- mainThread participants
-import './mainThreadAgentEditorComments.js';
+// --- mainThread participants// [obsidium-defer] diferido: ./mainThreadAgentEditorComments.js
 import './mainThreadLocalization.js';
-import './mainThreadBulkEdits.js';
-import './mainThreadLanguageModels.js';
-import './mainThreadChatAgents2.js';
-import './mainThreadChatArtifactIntegrations.js';
-import './mainThreadChatCodeMapper.js';
-import './mainThreadLanguageModelTools.js';
+import './mainThreadBulkEdits.js';// [obsidium-defer] diferido: ./mainThreadLanguageModels.js
+// [obsidium-defer] diferido: ./mainThreadChatAgents2.js
+// [obsidium-defer] diferido: ./mainThreadChatArtifactIntegrations.js
+// [obsidium-defer] diferido: ./mainThreadChatCodeMapper.js
+// [obsidium-defer] diferido: ./mainThreadLanguageModelTools.js
 import './mainThreadEmbeddings.js';
 import './mainThreadCodeInsets.js';
 import './mainThreadCLICommands.js';
@@ -49,15 +47,13 @@ import './mainThreadLanguageFeatures.js';
 import './mainThreadLanguages.js';
 import './mainThreadLogService.js';
 import './mainThreadMessageService.js';
-import './mainThreadManagedSockets.js';
-import './mainThreadBrowserTunnelProxy.js';
+import './mainThreadManagedSockets.js';// [obsidium-defer] diferido: ./mainThreadBrowserTunnelProxy.js
 import './mainThreadOutputService.js';
 import './mainThreadProgress.js';
 import './mainThreadQuickDiff.js';
 import './mainThreadDocumentDiff.js';
 import './mainThreadQuickOpen.js';
-import './mainThreadRemoteConnectionData.js';
-import './mainThreadRemoteAgentHosts.js';
+import './mainThreadRemoteConnectionData.js';// [obsidium-defer] diferido: ./mainThreadRemoteAgentHosts.js
 import './mainThreadSaveParticipant.js';
 import './mainThreadSpeech.js';
 import './mainThreadEditSessionIdentityParticipant.js';
@@ -97,14 +93,13 @@ import './mainThreadProfileContentHandlers.js';
 import './mainThreadAiRelatedInformation.js';
 import './mainThreadAiEmbeddingVector.js';
 import './mainThreadAiSettingsSearch.js';
-import './mainThreadMcp.js';
-import './mainThreadChatContext.js';
-import './mainThreadChatDebug.js';
-import './mainThreadChatStatus.js';
-import './mainThreadChatQuota.js';
-import './mainThreadChatInputNotification.js';
-import './mainThreadChatOutputRenderer.js';
-import './mainThreadChatSessions.js';
+import './mainThreadMcp.js';// [obsidium-defer] diferido: ./mainThreadChatContext.js
+// [obsidium-defer] diferido: ./mainThreadChatDebug.js
+// [obsidium-defer] diferido: ./mainThreadChatStatus.js
+// [obsidium-defer] diferido: ./mainThreadChatQuota.js
+// [obsidium-defer] diferido: ./mainThreadChatInputNotification.js
+// [obsidium-defer] diferido: ./mainThreadChatOutputRenderer.js
+// [obsidium-defer] diferido: ./mainThreadChatSessions.js
 import './mainThreadDataChannels.js';
 import './mainThreadMeteredConnection.js';
 import './mainThreadGitExtensionService.js';

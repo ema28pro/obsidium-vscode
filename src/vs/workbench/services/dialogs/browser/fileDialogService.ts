@@ -1,300 +1,253 @@
-/*---------------------------------------------------------------------------------------------
- *  Copyright (c) Microsoft Corporation. All rights reserved.
- *  Licensed under the MIT License. See License.txt in the project root for license information.
- *--------------------------------------------------------------------------------------------*/
+// Sustituye `fileDialogService.ts` en tiempo de empaquetado para usar los dialogos nativos
+// de Windows via Tauri/rfd cuando el workbench corre dentro de Obsidium.
 
-import { IPickAndOpenOptions, ISaveDialogOptions, IOpenDialogOptions, IFileDialogService, FileFilter, IPromptButton } from '../../../../platform/dialogs/common/dialogs.js';
-import { URI } from '../../../../base/common/uri.js';
-import { InstantiationType, registerSingleton } from '../../../../platform/instantiation/common/extensions.js';
-import { AbstractFileDialogService } from './abstractFileDialogService.js';
-import { Schemas } from '../../../../base/common/network.js';
-import { memoize } from '../../../../base/common/decorators.js';
-import { HTMLFileSystemProvider } from '../../../../platform/files/browser/htmlFileSystemProvider.js';
 import { localize } from '../../../../nls.js';
-import { getMediaOrTextMime } from '../../../../base/common/mime.js';
-import { basename } from '../../../../base/common/resources.js';
-import { getActiveWindow, triggerDownload, triggerUpload } from '../../../../base/browser/dom.js';
-import Severity from '../../../../base/common/severity.js';
-import { VSBuffer } from '../../../../base/common/buffer.js';
-import { extractFileListData } from '../../../../platform/dnd/browser/dnd.js';
-import { Iterable } from '../../../../base/common/iterator.js';
-import { WebFileSystemAccess } from '../../../../platform/files/browser/webFileSystemAccess.js';
-import { EmbeddedCodeEditorWidget } from '../../../../editor/browser/widget/codeEditor/embeddedCodeEditorWidget.js';
-import { getErrorMessage } from '../../../../base/common/errors.js';
+import { URI } from '../../../../base/common/uri.js';
+import { basename, dirname } from '../../../../base/common/resources.js';
+import { Schemas } from '../../../../base/common/network.js';
+import { InstantiationType, registerSingleton } from '../../../../platform/instantiation/common/extensions.js';
+import {
+	FileFilter,
+	IFileDialogService,
+	IOpenDialogOptions,
+	IPickAndOpenOptions,
+	ISaveDialogOptions,
+} from '../../../../platform/dialogs/common/dialogs.js';
+import { WORKSPACE_EXTENSION } from '../../../../platform/workspace/common/workspace.js';
+import { EditorOpenSource } from '../../../../platform/editor/common/editor.js';
+import { AbstractFileDialogService } from './abstractFileDialogService.js';
+import { tauriInternals } from '../../../../obsidium/tauri.js';
+
+function serializeFilters(filters?: FileFilter[]): Array<{ name: string; extensions: string[] }> {
+	if (!filters?.length) {
+		return [];
+	}
+	return filters
+		.filter(f => f.name && f.extensions?.length)
+		.map(f => ({
+			name: f.name,
+			extensions: f.extensions.filter(ext => ext.length > 0),
+		}))
+		.filter(f => f.extensions.length > 0);
+}
 
 export class FileDialogService extends AbstractFileDialogService implements IFileDialogService {
 
-	@memoize
-	private get fileSystemProvider(): HTMLFileSystemProvider {
-		return this.fileService.getProvider(Schemas.file) as HTMLFileSystemProvider;
+	private canUseNative(): boolean {
+		return Boolean(tauriInternals() && this.environmentService.remoteAuthority);
+	}
+
+	private toRemoteUri(uriPath: string): URI {
+		return URI.from({
+			scheme: Schemas.vscodeRemote,
+			authority: this.environmentService.remoteAuthority!,
+			path: uriPath,
+		});
+	}
+
+	private async nativeOpen(args: {
+		title?: string;
+		directory: boolean;
+		multiple: boolean;
+		remember?: boolean;
+		defaultUri?: URI;
+		filters?: FileFilter[];
+	}): Promise<URI[] | undefined> {
+		const internals = tauriInternals();
+		if (!internals || !this.environmentService.remoteAuthority) {
+			return undefined;
+		}
+		const paths = await internals.invoke<string[] | null>('plugin:workbench|pick_open', {
+			args: {
+				title: args.title,
+				directory: args.directory,
+				multiple: args.multiple,
+				remember: args.remember ?? false,
+				defaultDir: args.defaultUri?.path,
+				filters: serializeFilters(args.filters),
+			},
+		});
+		if (!paths || paths.length === 0) {
+			return undefined;
+		}
+		return paths.map(p => this.toRemoteUri(p));
+	}
+
+	private async nativeSave(args: {
+		title?: string;
+		defaultUri?: URI;
+		filters?: FileFilter[];
+	}): Promise<URI | undefined> {
+		const internals = tauriInternals();
+		if (!internals || !this.environmentService.remoteAuthority) {
+			return undefined;
+		}
+		let defaultDir: string | undefined;
+		let defaultName: string | undefined;
+		if (args.defaultUri) {
+			const base = basename(args.defaultUri);
+			if (args.defaultUri.scheme === Schemas.untitled) {
+				defaultName = base;
+				defaultDir = (await this.defaultFilePath(Schemas.vscodeRemote)).path;
+			} else if (base && base !== '/') {
+				defaultName = base;
+				defaultDir = dirname(args.defaultUri).path;
+			} else {
+				defaultDir = args.defaultUri.path;
+			}
+		}
+		const picked = await internals.invoke<string | null>('plugin:workbench|pick_save', {
+			args: {
+				title: args.title,
+				defaultDir,
+				defaultName,
+				filters: serializeFilters(args.filters),
+			},
+		});
+		return picked ? this.toRemoteUri(picked) : undefined;
 	}
 
 	async pickFileFolderAndOpen(options: IPickAndOpenOptions): Promise<void> {
-		const schema = this.getFileSystemSchema(options);
-
-		if (!options.defaultUri) {
-			options.defaultUri = await this.defaultFilePath(schema);
-		}
-
-		if (this.shouldUseSimplified(schema)) {
+		if (!this.canUseNative()) {
+			const schema = this.getFileSystemSchema(options);
+			if (!options.defaultUri) {
+				options.defaultUri = await this.defaultFilePath(schema);
+			}
 			return super.pickFileFolderAndOpenSimplified(schema, options, false);
 		}
-
-		throw new Error(localize('pickFolderAndOpen', "Can't open folders, try adding a folder to the workspace instead."));
-	}
-
-	protected override addFileSchemaIfNeeded(schema: string, isFolder: boolean): string[] {
-		return (schema === Schemas.untitled) ? [Schemas.file]
-			: (((schema !== Schemas.file) && (!isFolder || (schema !== Schemas.vscodeRemote))) ? [schema, Schemas.file] : [schema]);
+		// Windows no tiene un dialogo para archivos y carpetas a la vez: como VS Code, el de carpetas.
+		return this.pickFolderAndOpen(options);
 	}
 
 	async pickFileAndOpen(options: IPickAndOpenOptions): Promise<void> {
 		const schema = this.getFileSystemSchema(options);
-
 		if (!options.defaultUri) {
 			options.defaultUri = await this.defaultFilePath(schema);
 		}
-
-		if (this.shouldUseSimplified(schema)) {
+		if (!this.canUseNative()) {
 			return super.pickFileAndOpenSimplified(schema, options, false);
 		}
-
-		const activeWindow = getActiveWindow();
-		if (!WebFileSystemAccess.supported(activeWindow)) {
-			return this.showUnsupportedBrowserWarning('open');
-		}
-
-		let fileHandle: FileSystemHandle | undefined = undefined;
-		try {
-			([fileHandle] = await activeWindow.showOpenFilePicker({ multiple: false }));
-		} catch (error) {
-			return; // `showOpenFilePicker` will throw an error when the user cancels
-		}
-
-		if (!WebFileSystemAccess.isFileSystemFileHandle(fileHandle)) {
+		const uris = await this.nativeOpen({
+			title: localize('openFile.title', 'Open File'),
+			directory: false,
+			multiple: true,
+			defaultUri: options.defaultUri,
+		});
+		if (!uris?.length) {
 			return;
 		}
-
-		const uri = await this.fileSystemProvider.registerFileHandle(fileHandle);
-
-		this.addFileToRecentlyOpened(uri);
-
-		await this.openerService.open(uri, { fromUserGesture: true, editorOptions: { pinned: true } });
+		for (const uri of uris) {
+			this.addFileToRecentlyOpened(uri);
+		}
+		if (options.forceNewWindow) {
+			await this.hostService.openWindow(
+				uris.map(fileUri => ({ fileUri })),
+				{ forceNewWindow: true, remoteAuthority: options.remoteAuthority },
+			);
+		} else {
+			await this.editorService.openEditors(
+				uris.map(resource => ({ resource, options: { source: EditorOpenSource.USER, pinned: true } })),
+				undefined,
+				{ validateTrust: true },
+			);
+		}
 	}
 
 	async pickFolderAndOpen(options: IPickAndOpenOptions): Promise<void> {
 		const schema = this.getFileSystemSchema(options);
-
+		const remember = !options.defaultUri;
 		if (!options.defaultUri) {
 			options.defaultUri = await this.defaultFolderPath(schema);
 		}
-
-		if (this.shouldUseSimplified(schema)) {
+		if (!this.canUseNative()) {
 			return super.pickFolderAndOpenSimplified(schema, options);
 		}
-
-		throw new Error(localize('pickFolderAndOpen', "Can't open folders, try adding a folder to the workspace instead."));
+		const uris = await this.nativeOpen({
+			title: localize('openFolder.title', 'Open Folder'),
+			directory: true,
+			multiple: false,
+			remember,
+			defaultUri: options.defaultUri,
+		});
+		const uri = uris?.[0];
+		if (!uri) {
+			return;
+		}
+		await this.hostService.openWindow([{ folderUri: uri }], {
+			forceNewWindow: options.forceNewWindow,
+			remoteAuthority: options.remoteAuthority,
+		});
 	}
 
 	async pickWorkspaceAndOpen(options: IPickAndOpenOptions): Promise<void> {
 		options.availableFileSystems = this.getWorkspaceAvailableFileSystems(options);
 		const schema = this.getFileSystemSchema(options);
-
 		if (!options.defaultUri) {
 			options.defaultUri = await this.defaultWorkspacePath(schema);
 		}
-
-		if (this.shouldUseSimplified(schema)) {
+		if (!this.canUseNative()) {
 			return super.pickWorkspaceAndOpenSimplified(schema, options);
 		}
-
-		throw new Error(localize('pickWorkspaceAndOpen', "Can't open workspaces, try adding a folder to the workspace instead."));
+		const uris = await this.nativeOpen({
+			title: localize('openWorkspace.title', 'Open Workspace from File'),
+			directory: false,
+			multiple: false,
+			defaultUri: options.defaultUri,
+			filters: [{ name: localize('filterName.workspace', 'Workspace'), extensions: [WORKSPACE_EXTENSION] }],
+		});
+		const uri = uris?.[0];
+		if (!uri) {
+			return;
+		}
+		await this.hostService.openWindow([{ workspaceUri: uri }], {
+			forceNewWindow: options.forceNewWindow,
+			remoteAuthority: options.remoteAuthority,
+		});
 	}
 
 	async pickFileToSave(defaultUri: URI, availableFileSystems?: string[]): Promise<URI | undefined> {
 		const schema = this.getFileSystemSchema({ defaultUri, availableFileSystems });
-
 		const options = this.getPickFileToSaveDialogOptions(defaultUri, availableFileSystems);
-		if (this.shouldUseSimplified(schema)) {
+		if (!this.canUseNative()) {
 			return super.pickFileToSaveSimplified(schema, options);
 		}
-
-		const activeWindow = getActiveWindow();
-		if (!WebFileSystemAccess.supported(activeWindow)) {
-			return this.showUnsupportedBrowserWarning('save');
-		}
-
-		let fileHandle: FileSystemHandle | undefined = undefined;
-		const startIn = Iterable.first(this.fileSystemProvider.directories);
-
-		try {
-			fileHandle = await activeWindow.showSaveFilePicker({ types: this.getFilePickerTypes(options.filters), ...{ suggestedName: basename(defaultUri), startIn } });
-		} catch (error) {
-			return; // `showSaveFilePicker` will throw an error when the user cancels
-		}
-
-		if (!WebFileSystemAccess.isFileSystemFileHandle(fileHandle)) {
-			return undefined;
-		}
-
-		return this.fileSystemProvider.registerFileHandle(fileHandle);
-	}
-
-	private getFilePickerTypes(filters?: FileFilter[]): FilePickerAcceptType[] | undefined {
-		return filters?.filter(filter => {
-			return !((filter.extensions.length === 1) && ((filter.extensions[0] === '*') || filter.extensions[0] === ''));
-		}).map((filter): FilePickerAcceptType => {
-			const accept: Record<MIMEType, FileExtension[]> = {};
-			const extensions = filter.extensions.filter(ext => (ext.indexOf('-') < 0) && (ext.indexOf('*') < 0) && (ext.indexOf('_') < 0));
-			accept[(getMediaOrTextMime(`fileName.${filter.extensions[0]}`) ?? 'text/plain') as MIMEType] = extensions.map(ext => ext.startsWith('.') ? ext : `.${ext}`) as FileExtension[];
-			return {
-				description: filter.name,
-				accept
-			};
+		const uri = await this.nativeSave({
+			title: localize('saveFileAs.title', 'Save As'),
+			defaultUri: options.defaultUri,
+			filters: options.filters,
 		});
+		if (uri) {
+			this.addFileToRecentlyOpened(uri);
+		}
+		return uri;
 	}
 
 	async showSaveDialog(options: ISaveDialogOptions): Promise<URI | undefined> {
 		const schema = this.getFileSystemSchema(options);
-
-		if (this.shouldUseSimplified(schema)) {
+		if (!this.canUseNative()) {
 			return super.showSaveDialogSimplified(schema, options);
 		}
-
-		const activeWindow = getActiveWindow();
-		if (!WebFileSystemAccess.supported(activeWindow)) {
-			return this.showUnsupportedBrowserWarning('save');
-		}
-
-		let fileHandle: FileSystemHandle | undefined = undefined;
-		const startIn = Iterable.first(this.fileSystemProvider.directories);
-
-		try {
-			fileHandle = await activeWindow.showSaveFilePicker({ types: this.getFilePickerTypes(options.filters), ...options.defaultUri ? { suggestedName: basename(options.defaultUri) } : undefined, ...{ startIn } });
-		} catch (error) {
-			return undefined; // `showSaveFilePicker` will throw an error when the user cancels
-		}
-
-		if (!WebFileSystemAccess.isFileSystemFileHandle(fileHandle)) {
-			return undefined;
-		}
-
-		return this.fileSystemProvider.registerFileHandle(fileHandle);
+		return this.nativeSave({
+			title: options.title,
+			defaultUri: options.defaultUri,
+			filters: options.filters,
+		});
 	}
 
 	async showOpenDialog(options: IOpenDialogOptions): Promise<URI[] | undefined> {
 		const schema = this.getFileSystemSchema(options);
-
-		if (this.shouldUseSimplified(schema)) {
+		if (!this.canUseNative()) {
 			return super.showOpenDialogSimplified(schema, options);
 		}
-
-		const activeWindow = this.getFilePickerWindow();
-		if (!WebFileSystemAccess.supported(activeWindow)) {
-			return this.showUnsupportedBrowserWarning('open');
-		}
-
-		const uris: URI[] = [];
-		const startIn = await this.getFilePickerStartIn(options.defaultUri) ?? 'documents';
-
-		try {
-			if (options.canSelectFiles) {
-				const handles = await activeWindow.showOpenFilePicker({ multiple: options.canSelectMany ?? false, types: this.getFilePickerTypes(options.filters), ...{ startIn } });
-				for (const handle of handles) {
-					if (WebFileSystemAccess.isFileSystemFileHandle(handle)) {
-						uris.push(await this.fileSystemProvider.registerFileHandle(handle));
-					}
-				}
-			} else {
-				const handle = await activeWindow.showDirectoryPicker({ ...{ startIn } });
-				uris.push(await this.fileSystemProvider.registerDirectoryHandle(handle));
-			}
-		} catch (error) {
-			// ignore - `showOpenFilePicker` / `showDirectoryPicker` will throw an error when the user cancels
-		}
-
-		return uris.length ? uris : undefined;
-	}
-
-	protected getFilePickerWindow(): Window & typeof globalThis {
-		return getActiveWindow();
-	}
-
-	private async getFilePickerStartIn(defaultUri: URI | undefined): Promise<FileSystemDirectoryHandle | undefined> {
-		if (defaultUri) {
-			try {
-				const handle = await this.fileSystemProvider.getDirectoryHandle(defaultUri);
-				if (handle) {
-					return handle;
-				}
-			} catch (error) {
-				this.logService.debug(`[FileDialogService] Failed to resolve default URI to a directory handle: ${getErrorMessage(error)}`);
-			}
-		}
-
-		return Iterable.first(this.fileSystemProvider.directories);
-	}
-
-	private async showUnsupportedBrowserWarning(context: 'save' | 'open'): Promise<undefined> {
-
-		// When saving, try to just download the contents
-		// of the active text editor if any as a workaround
-		if (context === 'save') {
-			const activeCodeEditor = this.codeEditorService.getActiveCodeEditor();
-			if (!(activeCodeEditor instanceof EmbeddedCodeEditorWidget)) {
-				const activeTextModel = activeCodeEditor?.getModel();
-				if (activeTextModel) {
-					triggerDownload(VSBuffer.fromString(activeTextModel.getValue()).buffer, basename(activeTextModel.uri));
-					return;
-				}
-			}
-		}
-
-		// Otherwise inform the user about options
-
-		const buttons: IPromptButton<void>[] = [
-			{
-				label: localize({ key: 'openRemote', comment: ['&& denotes a mnemonic'] }, "&&Open Remote..."),
-				run: async () => { await this.commandService.executeCommand('workbench.action.remote.showMenu'); }
-			},
-			{
-				label: localize({ key: 'learnMore', comment: ['&& denotes a mnemonic'] }, "&&Learn More"),
-				run: async () => { await this.openerService.open('https://aka.ms/VSCodeWebLocalFileSystemAccess'); }
-			}
-		];
-		if (context === 'open') {
-			buttons.push({
-				label: localize({ key: 'openFiles', comment: ['&& denotes a mnemonic'] }, "Open &&Files..."),
-				run: async () => {
-					const files = await triggerUpload();
-					if (files) {
-						const filesData = (await this.instantiationService.invokeFunction(accessor => extractFileListData(accessor, files))).filter(fileData => !fileData.isDirectory);
-						if (filesData.length > 0) {
-							this.editorService.openEditors(filesData.map(fileData => {
-								return {
-									resource: fileData.resource,
-									contents: fileData.contents?.toString(),
-									options: { pinned: true }
-								};
-							}));
-						}
-					}
-				}
-			});
-		}
-
-		await this.dialogService.prompt({
-			type: Severity.Warning,
-			message: localize('unsupportedBrowserMessage', "Opening Local Folders is Unsupported"),
-			detail: localize('unsupportedBrowserDetail', "Your browser doesn't support opening local folders.\nYou can either open single files or open a remote repository."),
-			buttons
+		// Si se piden archivos y carpetas, VS Code muestra en Windows el de carpetas (vscode.d.ts, OpenDialogOptions).
+		const directory = Boolean(options.canSelectFolders);
+		return this.nativeOpen({
+			title: options.title,
+			directory,
+			multiple: Boolean(options.canSelectMany),
+			defaultUri: options.defaultUri,
+			filters: options.filters,
 		});
-
-		return undefined;
-	}
-
-	private shouldUseSimplified(scheme: string): boolean {
-		return ![Schemas.file, Schemas.vscodeUserData, Schemas.tmp].includes(scheme);
 	}
 }
 

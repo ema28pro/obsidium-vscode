@@ -7,6 +7,7 @@ import { ExtensionRecommendations, GalleryExtensionRecommendation } from './exte
 import { EnablementState } from '../../../services/extensionManagement/common/extensionManagement.js';
 import { ExtensionRecommendationReason, IExtensionIgnoredRecommendationsService } from '../../../services/extensionRecommendations/common/extensionRecommendations.js';
 import { IExtensionsWorkbenchService, IExtension } from '../common/extensions.js';
+import { Emitter } from '../../../../base/common/event.js';
 import { localize } from '../../../../nls.js';
 import { StorageScope, IStorageService, StorageTarget } from '../../../../platform/storage/common/storage.js';
 import { IProductService } from '../../../../platform/product/common/productService.js';
@@ -43,6 +44,8 @@ export class FileBasedRecommendations extends ExtensionRecommendations {
 	private readonly recommendationsByPattern = new Map<string, IStringDictionary<IFileOpenCondition[]>>();
 	private readonly fileBasedRecommendations = new Map<string, { recommendedTime: number }>();
 	private readonly fileBasedImportantRecommendations = new Set<string>();
+	private readonly _onDidChangeRecommendations = this._register(new Emitter<void>());
+	readonly onDidChangeRecommendations = this._onDidChangeRecommendations.event;
 
 	get recommendations(): ReadonlyArray<GalleryExtensionRecommendation> {
 		const recommendations: GalleryExtensionRecommendation[] = [];
@@ -285,7 +288,7 @@ export class FileBasedRecommendations extends ExtensionRecommendations {
 			}
 		}
 
-		// Update file based recommendations
+		const added = [...fileBasedRecommendations].some(id => !this.fileBasedRecommendations.has(id));
 		for (const recommendation of fileBasedRecommendations) {
 			const filedBasedRecommendation = this.fileBasedRecommendations.get(recommendation) || { recommendedTime: Date.now(), sources: [] };
 			filedBasedRecommendation.recommendedTime = Date.now();
@@ -293,6 +296,7 @@ export class FileBasedRecommendations extends ExtensionRecommendations {
 		}
 
 		this.storeCachedRecommendations();
+		if (added) { this._onDidChangeRecommendations.fire(); }
 
 		if (this.extensionRecommendationNotificationService.hasToIgnoreRecommendationNotifications()) {
 			return;

@@ -543,7 +543,7 @@ export class LabelService extends Disposable implements ILabelService {
 	getHostLabel(scheme: string, authority?: string): string {
 		const formatter = this.findFormatting(URI.from({ scheme, authority }));
 
-		return formatter?.workspaceSuffix || authority || '';
+		return formatter?.workspaceSuffix || (scheme === 'vscode-remote' && authority ? 'Local' : authority) || '';
 	}
 
 	getHostTooltip(scheme: string, authority?: string): string | undefined {

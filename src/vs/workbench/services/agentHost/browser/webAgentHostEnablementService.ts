@@ -18,7 +18,7 @@ export class WebAgentHostEnablementService extends AgentHostEnablementService {
 		@IWorkbenchEnvironmentService environmentService: IWorkbenchEnvironmentService,
 		@IManagedSettingsService managedSettingsService: IManagedSettingsService,
 	) {
-		super(!!environmentService.remoteAuthority, configurationService, contextKeyService, managedSettingsService);
+		super(false, configurationService, contextKeyService, managedSettingsService);
 	}
 }
 

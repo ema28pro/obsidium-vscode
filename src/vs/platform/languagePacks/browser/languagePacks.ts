@@ -9,12 +9,15 @@ import { IExtensionGalleryService } from '../../extensionManagement/common/exten
 import { IExtensionResourceLoaderService } from '../../extensionResourceLoader/common/extensionResourceLoader.js';
 import { ILanguagePackItem, LanguagePackBaseService } from '../common/languagePacks.js';
 import { ILogService } from '../../log/common/log.js';
+import { IExtensionManagementService } from '../../extensionManagement/common/extensionManagement.js';
+import { ExtensionType } from '../../extensions/common/extensions.js';
 
 export class WebLanguagePacksService extends LanguagePackBaseService {
 	constructor(
 		@IExtensionResourceLoaderService private readonly extensionResourceLoaderService: IExtensionResourceLoaderService,
 		@IExtensionGalleryService extensionGalleryService: IExtensionGalleryService,
-		@ILogService private readonly logService: ILogService
+		@ILogService private readonly logService: ILogService,
+		@IExtensionManagementService private readonly extensionManagementService: IExtensionManagementService
 	) {
 		super(extensionGalleryService);
 	}
@@ -71,7 +74,13 @@ export class WebLanguagePacksService extends LanguagePackBaseService {
 	}
 
 	// Web doesn't have a concept of language packs, so we just return an empty array
-	getInstalledLanguages(): Promise<ILanguagePackItem[]> {
-		return Promise.resolve([]);
+	async getInstalledLanguages(): Promise<ILanguagePackItem[]> {
+		const items: ILanguagePackItem[] = [];
+		for (const extension of await this.extensionManagementService.getInstalled(ExtensionType.User)) {
+			for (const localization of extension.manifest.contributes?.localizations ?? []) {
+				items.push({ ...this.createQuickPickItem(localization.languageId, localization.localizedLanguageName ?? localization.languageName), extensionId: extension.identifier.id });
+			}
+		}
+		return items;
 	}
 }

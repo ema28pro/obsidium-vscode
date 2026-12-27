@@ -26,6 +26,7 @@ export interface ILocalizedString {
 }
 
 function _format(message: string, args: (string | number | boolean | undefined | null)[]): string {
+	if (message.includes('V')) { message = message.replace(/(?:\b|(?<=\\n))(?:Visual Studio Code|VS Code)\b(?! (?:Marketplace|for Education|Dark|Light|Insiders))/g, 'Obsidium'); }
 	let result: string;
 
 	if (args.length === 0) {

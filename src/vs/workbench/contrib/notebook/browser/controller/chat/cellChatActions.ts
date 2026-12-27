@@ -23,7 +23,7 @@ import { Iterable } from '../../../../../../base/common/iterator.js';
 import { ICodeEditor } from '../../../../../../editor/browser/editorBrowser.js';
 import { IEditorService } from '../../../../../services/editor/common/editorService.js';
 import { ChatContextKeys } from '../../../../chat/common/actions/chatContextKeys.js';
-import { InlineChatController } from '../../../../inlineChat/browser/inlineChatController.js';
+import { InlineChatController } from '../../../../../../obsidium/inlineChatLookup.js';
 import { EditorAction2 } from '../../../../../../editor/browser/editorExtensions.js';
 
 interface IInsertCellWithChatArgs extends INotebookActionContext {

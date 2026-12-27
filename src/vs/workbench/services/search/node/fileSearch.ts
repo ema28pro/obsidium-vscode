@@ -50,9 +50,6 @@ interface ITraversalOptions {
 }
 
 const killCmds = new Set<() => void>();
-process.on('exit', () => {
-	killCmds.forEach(cmd => cmd());
-});
 
 type SpawnRipgrepCmd = typeof spawnRipgrepCmd;
 

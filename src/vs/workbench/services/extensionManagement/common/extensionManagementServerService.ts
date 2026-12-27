@@ -38,7 +38,7 @@ export class ExtensionManagementServerService implements IExtensionManagementSer
 				get label() { return labelService.getHostLabel(Schemas.vscodeRemote, remoteAgentConnection.remoteAuthority) || localize('remote', "Remote"); },
 			};
 		}
-		if (isWeb) {
+		if (isWeb && !remoteAgentConnection) {
 			const extensionManagementService = instantiationService.createInstance(WebExtensionManagementService);
 			this.webExtensionManagementServer = {
 				id: 'web',
@@ -55,6 +55,7 @@ export class ExtensionManagementServerService implements IExtensionManagementSer
 		if (this.webExtensionManagementServer) {
 			return this.webExtensionManagementServer;
 		}
+		if (this.remoteExtensionManagementServer) { return this.remoteExtensionManagementServer; }
 		throw new Error(`Invalid Extension ${extension.location}`);
 	}
 

@@ -451,6 +451,7 @@ export class ChatStatusBarEntry extends Disposable implements IWorkbenchContribu
 			showInAllWindows: true,
 			kind: undefined,
 			content: this.entryAnchor,
+			tooltip: this.dashboardTooltip,
 		};
 	}
 

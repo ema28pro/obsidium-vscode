@@ -51,6 +51,6 @@ export class RemoteFileSystemProviderClient extends DiskFileSystemProviderClient
 	}
 
 	private constructor(remoteAgentEnvironment: IRemoteAgentEnvironment, connection: IRemoteAgentConnection) {
-		super(connection.getChannel(REMOTE_FILE_SYSTEM_CHANNEL_NAME), { pathCaseSensitive: remoteAgentEnvironment.os === OperatingSystem.Linux });
+		super(connection.getChannel(REMOTE_FILE_SYSTEM_CHANNEL_NAME), { pathCaseSensitive: remoteAgentEnvironment.os === OperatingSystem.Linux, trash: remoteAgentEnvironment.os === OperatingSystem.Windows });
 	}
 }

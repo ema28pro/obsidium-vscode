@@ -264,6 +264,9 @@ export class ExtensionEnablementService extends Disposable implements IWorkbench
 			throw new Error(localize('cannot disable language pack extension', "Cannot change enablement of {0} extension because it contributes language packs.", extension.manifest.displayName || extension.identifier.id));
 		}
 
+		if (extension.isBuiltin && extension.identifier.id.toLowerCase() === 'vscode.theme-defaults' && this.isEnabled(extension)) {
+			throw new Error(localize('obsidium.themePack', "The theme pack cannot be disabled because Obsidium needs it."));
+		}
 		if (this.isDefaultOrSettingsSyncAuthProviderExtension(extension.manifest)) {
 			throw new Error(localize('cannot disable settings sync auth extension', "Cannot change enablement of {0} extension because Settings Sync depends on it.", extension.manifest.displayName || extension.identifier.id));
 		}
@@ -580,7 +583,7 @@ export class ExtensionEnablementService extends Disposable implements IWorkbench
 					}
 				}
 				if (extensionKind === 'web') {
-					if (this.extensionManagementServerService.webExtensionManagementServer /* web */) {
+					if (installLocation !== ExtensionInstallLocation.Local) {
 						if (installLocation === ExtensionInstallLocation.Web || installLocation === ExtensionInstallLocation.Remote) {
 							return false;
 						}

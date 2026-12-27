@@ -301,6 +301,10 @@ export class ChatStatusDashboard extends DomWidget {
 			}
 		}
 
+		if (this.options?.showLevelUp) {
+			this.renderCopilotMode();
+		}
+
 		// New to Chat / Signed out
 		this.renderSetupSection();
 	}
@@ -596,6 +600,13 @@ export class ChatStatusDashboard extends DomWidget {
 		entry.appendChild($('span.collapsible-label', undefined, localize('levelUpEntry', "Work Like a Power User")));
 		entry.appendChild($(`span.collapsible-chevron${ThemeIcon.asCSSSelector(Codicon.chevronRightCompact)}`));
 		this._store.add(addDisposableListener(entry, EventType.CLICK, () => this.runCommandAndClose(OPEN_LEVEL_UP_COMMAND_ID, { source: LevelUpOpenSource.StatusDashboard } satisfies ILevelUpOpenOptions)));
+	}
+
+	private renderCopilotMode(): void {
+		const entry = this.element.appendChild($('button.collapsible-header.level-up-entry.obsidium-copilot-mode'));
+		entry.appendChild($('span.collapsible-label', undefined, localize('obsidium.copilot.modeEntry', "Copilot Mode: Chat and Suggestions")));
+		entry.appendChild($(`span.collapsible-chevron${ThemeIcon.asCSSSelector(Codicon.chevronRightCompact)}`));
+		this._store.add(addDisposableListener(entry, EventType.CLICK, () => this.runCommandAndClose('obsidium.copilot.chooseMode')));
 	}
 
 	private renderSetupSection(): void {

@@ -266,11 +266,9 @@ export class BrowserExtensionHostFactory implements IExtensionHostFactory {
 			}
 			case ExtensionHostKind.LocalWebWorker: {
 				const startup = (
-					isInitialStart
-						? ExtensionHostStartup.EagerManualStart
-						: ExtensionHostStartup.EagerAutoStart
+					ExtensionHostStartup.LazyAutoStart
 				);
-				return this._instantiationService.createInstance(WebWorkerExtensionHost, runningLocation, startup, this._createLocalExtensionHostDataProvider(runningLocations, runningLocation, isInitialStart));
+				return this._instantiationService.createInstance(WebWorkerExtensionHost, runningLocation, startup, this._createLocalExtensionHostDataProvider(runningLocations, runningLocation, false));
 			}
 			case ExtensionHostKind.Remote: {
 				const remoteAgentConnection = this._remoteAgentService.getConnection();

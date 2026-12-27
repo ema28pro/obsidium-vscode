@@ -93,6 +93,10 @@ export class MainThreadSearch implements MainThreadSearchShape {
 		provider.handleKeywordResult(session, data);
 	}
 
+	async $fileSearch(query: IFileQuery, token: CancellationToken): Promise<URI[]> {
+		return (await this._searchService.fileSearch(revive(query), token)).results.map(({ resource }) => resource);
+	}
+
 	$handleTelemetry(eventName: string, data: ITelemetryData | undefined): void {
 		this._telemetryService.publicLog(eventName, data);
 	}

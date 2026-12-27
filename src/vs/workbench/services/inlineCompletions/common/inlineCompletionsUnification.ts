@@ -101,7 +101,10 @@ export class InlineCompletionsUnificationImpl extends Disposable implements IInl
 		this._update();
 	}
 
+	private _lastUpdate = 0;
+
 	private async _update(): Promise<void> {
+		const update = ++this._lastUpdate;
 		const [codeUnificationFF, modelUnificationFF, extensionUnificationEnabled] = await Promise.all([
 			this._assignmentService.getTreatment<boolean>(CODE_UNIFICATION_FF),
 			this._assignmentService.getTreatment<boolean>(MODEL_UNIFICATION_FF),
@@ -118,7 +121,7 @@ export class InlineCompletionsUnificationImpl extends Disposable implements IInl
 			extensionUnificationEnabled,
 			currentExperiments?.filter(exp => exp.startsWith(CODE_UNIFICATION_PREFIX) || (extensionStatesMatchUnificationSetting && exp.startsWith(EXTENSION_UNIFICATION_PREFIX))) ?? []
 		);
-		if (this._state.equals(newState)) {
+		if (update !== this._lastUpdate || this._state.equals(newState)) {
 			return;
 		}
 

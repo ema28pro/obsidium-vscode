@@ -558,7 +558,7 @@ export class Extension implements IExtension {
 
 		if (this.type === ExtensionType.System) {
 			return Promise.resolve(`# ${this.displayName || this.name}
-**Notice:** This extension is bundled with Visual Studio Code. It can be disabled but not uninstalled.
+**Notice:** This extension is bundled with Obsidium. It ${this.identifier.id.toLowerCase() === 'vscode.theme-defaults' ? 'cannot be disabled or uninstalled' : 'can be disabled but not uninstalled'}.
 ## Features
 ${this.description}
 `);
@@ -1942,7 +1942,7 @@ export class ExtensionsWorkbenchService extends Disposable implements IExtension
 	private getRuntimeState(extension: IExtension): ExtensionRuntimeState | undefined {
 		const isUninstalled = extension.state === ExtensionState.Uninstalled;
 		const runningExtension = this.extensionService.extensions.find(e => areSameExtensions({ id: e.identifier.value }, extension.identifier));
-		const reloadAction = this.extensionManagementServerService.remoteExtensionManagementServer ? ExtensionRuntimeActionType.ReloadWindow : ExtensionRuntimeActionType.RestartExtensions;
+		const reloadAction = ExtensionRuntimeActionType.RestartExtensions as ExtensionRuntimeActionType;
 		const reloadActionLabel = reloadAction === ExtensionRuntimeActionType.ReloadWindow ? nls.localize('reload', "reload window") : nls.localize('restart extensions', "restart extensions");
 
 		if (isUninstalled) {

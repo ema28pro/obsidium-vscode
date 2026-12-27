@@ -629,13 +629,15 @@ export class WebviewElement extends Disposable implements IWebviewElement, Webvi
 		}
 	}
 
+	private _plainLocalhost: boolean | undefined;
+
 	protected webviewContentEndpoint(encodedWebviewOrigin: string): string {
 		const webviewExternalEndpoint = this._environmentService.webviewExternalEndpoint;
 		if (!webviewExternalEndpoint) {
 			throw new Error(`'webviewExternalEndpoint' has not been configured. Webviews will not work!`);
 		}
 
-		const endpoint = webviewExternalEndpoint.replace('{{uuid}}', encodedWebviewOrigin);
+		const endpoint = (this._plainLocalhost ??= this.extension?.id.value.toLowerCase() === 'google.google-antigravity') ? webviewExternalEndpoint.replace('{{uuid}}.', '') : webviewExternalEndpoint.replace('{{uuid}}', encodedWebviewOrigin);
 		if (endpoint[endpoint.length - 1] === '/') {
 			return endpoint.slice(0, endpoint.length - 1);
 		}

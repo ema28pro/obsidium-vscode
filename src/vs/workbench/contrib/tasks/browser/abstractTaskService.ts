@@ -876,7 +876,7 @@ export abstract class AbstractTaskService extends Disposable implements ITaskSer
 		// If there's a remoteAuthority, then we end up with 2 taskSystemInfos,
 		// one for each extension host.
 		if (this._environmentService.remoteAuthority) {
-			return infosCount > 1;
+			return infosCount > 0 && Array.from(this._taskSystemInfos.values()).flat().some(info => info.platform !== Platform.Platform.Web);
 		}
 		return infosCount > 0;
 	}

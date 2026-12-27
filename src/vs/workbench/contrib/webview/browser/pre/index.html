@@ -5,7 +5,7 @@
 	<meta charset="UTF-8">
 
 	<meta http-equiv="Content-Security-Policy"
-		content="default-src 'none'; script-src 'sha256-zF/4Petz5KOqNoKwzhNOcYCVksE1kUEQm7q3y14NaE0=' 'self'; frame-src 'self'; style-src 'unsafe-inline';">
+		content="default-src 'none'; script-src 'sha256-Al8vYI75cZRy1NT6MDmFU3Dehi1cBj1xpqoYQFZNPGU=' 'self'; frame-src 'self'; style-src 'unsafe-inline';">
 
 	<!-- Disable pinch zooming -->
 	<meta name="viewport"
@@ -374,7 +374,7 @@
 					throw err instanceof Error ? err : new Error(String(err));
 				}
 
-				if (hostname === parentOriginHash || hostname.startsWith(parentOriginHash + '.')) {
+				if ((hostname === 'localhost' && parentOrigin === `http://127.0.0.1:${location.port}`) || hostname === parentOriginHash || hostname.startsWith(parentOriginHash + '.')) {
 					// validation succeeded!
 					return start(parentOrigin);
 				}

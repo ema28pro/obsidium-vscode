@@ -1884,11 +1884,12 @@ export class DisableGloballyAction extends ExtensionAction {
 class EnableAIFeaturesGloballyAction extends ExtensionAction {
 
 	static readonly ID = 'extensions.enableAIGlobally';
-	static readonly LABEL = localize('enableAIGloballyAction', "Enable AI Features");
+	static readonly LABEL = localize('enableGloballyAction', "Enable");
 
 	constructor(
 		@IProductService private readonly productService: IProductService,
 		@IConfigurationService private readonly configurationService: IConfigurationService,
+		@IExtensionsWorkbenchService private readonly extensionsWorkbenchService: IExtensionsWorkbenchService,
 	) {
 		super(EnableAIFeaturesGloballyAction.ID, EnableAIFeaturesGloballyAction.LABEL, ExtensionAction.LABEL_ACTION_CLASS);
 		this.tooltip = localize('enableAIGloballyActionToolTip', "Enable AI features");
@@ -1918,10 +1919,15 @@ class EnableAIFeaturesGloballyAction extends ExtensionAction {
 		if (inspect?.workspaceValue === true) {
 			return;
 		}
-		this.enabled = inspect.value === true;
+		this.enabled = inspect.value === true || this.extension.enablementState === EnablementState.DisabledGlobally;
 	}
 
 	override async run(): Promise<void> {
+		if (this.extension && this.configurationService.getValue<boolean>(ChatAIDisabledSettingId) !== true) {
+			await this.extensionsWorkbenchService.setEnablement(this.extension, EnablementState.EnabledGlobally);
+			await this.extensionsWorkbenchService.updateRunningExtensions();
+			return;
+		}
 		await this.configurationService.updateValue(ChatAIDisabledSettingId, false);
 	}
 }
@@ -1929,7 +1935,7 @@ class EnableAIFeaturesGloballyAction extends ExtensionAction {
 export class EnableAIFeaturesInWorkspaceAction extends ExtensionAction {
 
 	static readonly ID = 'extensions.enableAIInWorkspace';
-	static readonly LABEL = localize('enableAIInWorkspaceAction', "Enable AI Features (Workspace)");
+	static readonly LABEL = localize('enableForWorkspaceAction', "Enable (Workspace)");
 
 	constructor(
 		@IProductService private readonly productService: IProductService,
@@ -1991,7 +1997,7 @@ export class EnableAIFeaturesInWorkspaceAction extends ExtensionAction {
 class DisableAIFeaturesGloballyAction extends ExtensionAction {
 
 	static readonly ID = 'extensions.disableAIGlobally';
-	static readonly LABEL = localize('disableAIGloballyAction', "Disable AI Features");
+	static readonly LABEL = localize('disableGloballyAction', "Disable");
 
 	constructor(
 		@IProductService private readonly productService: IProductService,
@@ -2024,7 +2030,7 @@ class DisableAIFeaturesGloballyAction extends ExtensionAction {
 class DisableAIFeaturesInWorkspaceAction extends ExtensionAction {
 
 	static readonly ID = 'extensions.disableAIInWorkspace';
-	static readonly LABEL = localize('disableAIInWorkspaceAction', "Disable AI Features (Workspace)");
+	static readonly LABEL = localize('disableForWorkspaceAction', "Disable (Workspace)");
 
 	constructor(
 		@IProductService private readonly productService: IProductService,
