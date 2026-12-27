@@ -52,6 +52,16 @@ const reach = start => {
 const TEST = /(^|\/)(tests?|test-workspace|test-workspaces|testWorkspace|testdata|fixtures|__fixtures__|__tests__)\/|\.(test|spec|fixture)\.\w+$/;
 // Las que Obsidium no incluye (EXCLUDED en build-extensions.mjs).
 const NO_EXTENSION = /^extensions\/(extension-editing|microsoft-authentication|tunnel-forwarding|vscode-[^/]+)\//;
+// Lo que solo sirve para desarrollar VS Code o Copilot: documentacion interna, sus scripts y sus herramientas.
+const DEV = new RegExp([
+	/^src\/.*\.(md|dio\.svg)$/,
+	/^remote\//,
+	/^extensions\/copilot\/(docs|build|\.agents|\.devcontainer|\.eslintplugin|\.github|\.vscode)\//,
+	/^extensions\/copilot\/(CONTRIBUTING\.md|vite\.config\.ts|\.mocha[^/]*|\.vscode-test\.mjs|\.prettierignore)$/,
+	// `.esbuild.mts` ejecuta `postinstall.ts`; lo que este importa se queda solo.
+	/^extensions\/copilot\/script\/(?!postinstall\.ts$)/,
+	/^extensions\/[^/]+\/build\/update-[^/]+$/,
+].map(({ source }) => source).join('|'));
 // pnpm necesita el `package.json` de cada paquete aunque este vacio de codigo.
 const PACKAGE = /(^|\/)(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.pnpmfile\.\w+|\.npmrc)$|\/packageMocks\/|^build\/npm\//;
 const TOP = new Set(['.gitattributes', '.gitignore', '.nvmrc', '.npmrc', 'LICENSE.txt', 'README.md', 'ThirdPartyNotices.txt', 'cglicenses.json', 'cgmanifest.json', 'product.json', 'tsfmt.json']);
@@ -61,7 +71,7 @@ for (const file of entradas) {
 		throw new Error(`Ya no existe la entrada ${file}`);
 	}
 }
-const extensions = files.filter(file => file.startsWith('extensions/') && !NO_EXTENSION.test(file) && !TEST.test(file));
+const extensions = files.filter(file => file.startsWith('extensions/') && !NO_EXTENSION.test(file) && !TEST.test(file) && !DEV.test(file));
 const used = reach([...entradas, ...extra.filter(file => all.has(file)), ...extensions]);
 // Imagenes, estilos, sonidos y paginas se cargan por su direccion: se quedan los de las carpetas en uso.
 const folders = new Set();
@@ -71,6 +81,9 @@ for (const file of used) {
 	}
 }
 const isUsed = file => {
+	if (!used.has(file) && DEV.test(file)) {
+		return false;
+	}
 	if (used.has(file) || PACKAGE.test(file) || TOP.has(file)) {
 		return true;
 	}
