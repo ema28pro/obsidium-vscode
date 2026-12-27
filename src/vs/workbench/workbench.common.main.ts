@@ -140,9 +140,7 @@ import './services/editor/common/customEditorLabelService.js';
 import './services/dataChannel/browser/dataChannelService.js';
 import './services/github/browser/githubService.js';
 import './services/inlineCompletions/common/inlineCompletionsUnification.js';
-import './services/chat/common/chatEntitlementService.js';// [obsidium-defer] diferido: ./services/agentHost/common/agentHostResourceService.js
-// [obsidium-defer] diferido: ../platform/agentHost/browser/agentHostConnectionsService.js
-// [obsidium-defer] diferido: ../platform/agentHost/browser/remoteAgentHostLocationPreferenceService.js
+import './services/chat/common/chatEntitlementService.js';
 import './services/log/common/defaultLogLevels.js';
 
 import { InstantiationType, registerSingleton } from '../platform/instantiation/common/extensions.js';
@@ -174,7 +172,6 @@ import { McpGalleryService } from '../platform/mcp/common/mcpGalleryService.js';
 import { AllowedMcpServersService } from '../platform/mcp/common/allowedMcpServersService.js';
 import { IWebWorkerService } from '../platform/webWorker/browser/webWorkerService.js';
 import { WebWorkerService } from '../platform/webWorker/browser/webWorkerServiceImpl.js';
-// [obsidium-defer] diferido: import { AgentHostMcpOAuthMetadataService, IAgentHostMcpOAuthMetadataService } from '../platform/agentHost/common/agentHostMcpOAuthMetadataService.js';
 
 registerSingleton(IUserDataSyncLogService, UserDataSyncLogService, InstantiationType.Delayed);
 registerSingleton(IArtifactIntegrationRegistry, ArtifactIntegrationRegistry, InstantiationType.Delayed);
@@ -193,7 +190,6 @@ registerSingleton(IOpenerService, OpenerService, InstantiationType.Delayed);
 registerSingleton(IWebWorkerService, WebWorkerService, InstantiationType.Delayed);
 registerSingleton(IMcpGalleryService, McpGalleryService, InstantiationType.Delayed);
 registerSingleton(IAllowedMcpServersService, AllowedMcpServersService, InstantiationType.Delayed);
-// [obsidium-defer] diferido: registerSingleton(IAgentHostMcpOAuthMetadataService, AgentHostMcpOAuthMetadataService, InstantiationType.Delayed);
 
 //#endregion
 
@@ -227,30 +223,11 @@ import './contrib/notebook/browser/notebook.contribution.js';
 // Speech
 import './contrib/speech/browser/speech.contribution.js';
 
-// Chat// [obsidium-defer] diferido: ./contrib/chat/browser/chat.shared.contribution.js
-// [obsidium-defer] diferido: ./contrib/chat/browser/sessionObserver/sessionObserver.contribution.js
-// [obsidium-defer] diferido: ./contrib/chat/browser/chat.contribution.js
-// [obsidium-defer] diferido: ./contrib/chat/browser/agentSessions/agentHost/agentHost.contribution.js
-// [obsidium-defer] diferido: ./contrib/chat/browser/remoteAgentHost/remoteAgentHost.contribution.js
-// [obsidium-defer] diferido: ./contrib/chat/browser/chat.view.contribution.js
-// [obsidium-defer] diferido: ./contrib/inlineChat/browser/inlineChat.contribution.js
-// Copilot Voice// [obsidium-defer] diferido: ./contrib/agentsVoice/browser/agentsVoice.contribution.js
+// El chat se carga aparte, si esta activado: src/vs/obsidium/chat.ts
+
 import './contrib/mcp/browser/mcp.contribution.js';
-import './contrib/mcp/browser/mcp.view.contribution.js';// [obsidium-defer] diferido: ./contrib/chat/browser/chatSessions/chatSessions.contribution.js
-// [obsidium-defer] diferido: ./contrib/sessions/browser/editorWindow/editorWindowSessions.contribution.js
-// Agent Feedback on the changes of the chat an editor window shows, while its experimental setting is on// [obsidium-defer] diferido: ./contrib/sessions/browser/agentFeedback/editorWindowAgentFeedback.contribution.js
-// [obsidium-defer] diferido: ./contrib/sessionChanges/browser/sessionChanges.contribution.js
-// [obsidium-defer] diferido: ./contrib/sessions/browser/sessionInputBanners/sessionWorktreeCleanup.contribution.js
-// [obsidium-defer] diferido: ./contrib/sessions/browser/chatView/chatViewOpenInChatPart.contribution.js
-// [obsidium-defer] diferido: ./contrib/sessions/providers/agentsView/browser/agentsViewProviders.contribution.js
-// Worktree support of the editor window, not of the Agents window or its mobile package// [obsidium-defer] diferido: ./contrib/chat/browser/agentSessions/agentHost/agentHostWorktree.contribution.js
-// [obsidium-defer] diferido: ./contrib/sessions/browser/agentsView/agentHostWorktreeComposerFolders.js
-// [obsidium-defer] diferido: ./contrib/sessions/browser/agentsView/agentHostWorktreeChatResolver.contribution.js// [obsidium-defer] diferido: ./contrib/chat/browser/contextContrib/chatContext.contribution.js
-// [obsidium-defer] diferido: ./contrib/imageCarousel/browser/imageCarousel.contribution.js
-// [obsidium-defer] diferido: ./contrib/sessions/browser/chatView/chatViewSessionsList.contribution.js
-// Continue on > Web and Mobile for cloud and local sessions// [obsidium-defer] diferido: ./contrib/sessions/browser/openOn/sessionOpenOn.contribution.js
-// Forwarded ports of the cloud sandbox a chat runs in// [obsidium-defer] diferido: ./contrib/sessions/browser/sessionPorts/editorWindowSessionPorts.contribution.js
-// [obsidium-defer] diferido: ./contrib/sessions/providers/remoteAgentHost/browser/editorCloudSandboxPorts.contribution.js
+import './contrib/mcp/browser/mcp.view.contribution.js';
+
 // Screenshot Tool
 import './contrib/screenshotTool/browser/screenshotTool.contribution.js';
 
@@ -418,10 +395,7 @@ import './contrib/welcomeViews/common/newFile.contribution.js';
 import './contrib/welcomeOnboarding/browser/welcomeOnboarding.contribution.js';
 
 // Onboarding (scenario engine)
-import './contrib/onboarding/browser/onboarding.contribution.js';// [obsidium-defer] diferido: ./contrib/chat/browser/onboarding/modelPickerTryout.contribution.js
-// [obsidium-defer] diferido: ./contrib/chat/browser/onboarding/agentsWindowTryouts.contribution.js
-// [obsidium-defer] diferido: ./contrib/chat/browser/onboarding/chatInputSpotlightTour.js
-// [obsidium-defer] diferido: ./contrib/chat/browser/onboarding/agentPickerSpotlight.contribution.js
+import './contrib/onboarding/browser/onboarding.contribution.js';
 import './contrib/codeEditor/browser/diffEditorTryout.contribution.js';
 
 // Call Hierarchy

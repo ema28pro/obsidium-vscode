@@ -1,9 +1,9 @@
-import { RustSearch } from '../../../../obsidium/search.js';
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { RustSearch } from '../../../../obsidium/search.js';
 import { CancellationToken } from '../../../../base/common/cancellation.js';
 import { IModelService } from '../../../../editor/common/services/model.js';
 import { IFileService } from '../../../../platform/files/common/files.js';

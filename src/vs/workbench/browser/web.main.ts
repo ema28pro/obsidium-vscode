@@ -1,9 +1,9 @@
-import { connectUserFiles, createUserFiles, resetUserFiles } from '../../obsidium/userFiles.js';
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { connectUserFiles, createUserFiles, resetUserFiles } from '../../obsidium/userFiles.js';
 import { mark } from '../../base/common/performance.js';
 import { domContentLoaded, detectFullscreen, getCookieValue, getWindow } from '../../base/browser/dom.js';
 import { ServiceCollection } from '../../platform/instantiation/common/serviceCollection.js';

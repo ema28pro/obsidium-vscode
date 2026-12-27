@@ -1,4 +1,4 @@
-// --- grupo: chat ---
+// Chat
 import '../workbench/contrib/chat/browser/chat.shared.contribution.js';
 import '../workbench/contrib/chat/browser/sessionObserver/sessionObserver.contribution.js';
 import '../workbench/contrib/chat/browser/chat.contribution.js';
@@ -31,10 +31,9 @@ import '../workbench/api/browser/mainThreadChatSessions.js';
 import '../workbench/contrib/terminalContrib/chatAgentTools/browser/terminal.chatAgentTools.contribution.js';
 import '../workbench/contrib/terminalContrib/chat/browser/terminal.chat.contribution.js';
 import '../workbench/contrib/terminalContrib/voice/browser/terminal.voice.contribution.js';
-import { InstantiationType as __IT_c, registerSingleton as __RS_c } from '../platform/instantiation/common/extensions.js';
-import { BrowserAgentHostDebugLogsExportService as __BAHDLES, IAgentHostDebugLogsExportService as __IAHDLES } from '../workbench/contrib/chat/browser/actions/exportAgentHostDebugLogsAction.js';
-__RS_c(__IAHDLES, __BAHDLES, __IT_c.Delayed);
-// --- grupo: sessions ---
+import { InstantiationType, registerSingleton } from '../platform/instantiation/common/extensions.js';
+import { BrowserAgentHostDebugLogsExportService, IAgentHostDebugLogsExportService } from '../workbench/contrib/chat/browser/actions/exportAgentHostDebugLogsAction.js';
+// Sesiones
 import '../workbench/contrib/sessions/browser/editorWindow/editorWindowSessions.contribution.js';
 import '../workbench/contrib/sessions/browser/agentFeedback/editorWindowAgentFeedback.contribution.js';
 import '../workbench/contrib/sessionChanges/browser/sessionChanges.contribution.js';
@@ -47,19 +46,20 @@ import '../workbench/contrib/sessions/browser/chatView/chatViewSessionsList.cont
 import '../workbench/contrib/sessions/browser/openOn/sessionOpenOn.contribution.js';
 import '../workbench/contrib/sessions/browser/sessionPorts/editorWindowSessionPorts.contribution.js';
 import '../workbench/contrib/sessions/providers/remoteAgentHost/browser/editorCloudSandboxPorts.contribution.js';
-// --- grupo: agenthost ---
+// Agentes
 import '../workbench/services/agentHost/common/agentHostResourceService.js';
 import '../platform/agentHost/browser/agentHostConnectionsService.js';
 import '../platform/agentHost/browser/remoteAgentHostLocationPreferenceService.js';
 import '../workbench/services/agentHost/browser/webAgentHostEnablementService.js';
 import '../workbench/api/browser/mainThreadBrowserTunnelProxy.js';
 import '../workbench/api/browser/mainThreadRemoteAgentHosts.js';
-import { InstantiationType as __IT_a, registerSingleton as __RS_a } from '../platform/instantiation/common/extensions.js';
-import { AgentHostMcpOAuthMetadataService as __AHMOMS, IAgentHostMcpOAuthMetadataService as __IAHMOMS } from '../platform/agentHost/common/agentHostMcpOAuthMetadataService.js';
-import { IAgentHostService as __IAHS } from '../platform/agentHost/common/agentService.js';
-import { EditorRemoteAgentHostServiceClient as __ERAHSC } from '../workbench/services/agentHost/browser/editorRemoteAgentHostServiceClient.js';
-import { IRemoteAgentHostService as __IRAHS } from '../platform/agentHost/common/remoteAgentHostService.js';
-import { EditorWindowRemoteAgentHostService as __EWRAHS } from '../platform/agentHost/browser/remoteAgentHostServiceImpl.js';
-__RS_a(__IAHMOMS, __AHMOMS, __IT_a.Delayed);
-__RS_a(__IAHS, __ERAHSC, __IT_a.Delayed);
-__RS_a(__IRAHS, __EWRAHS, __IT_a.Delayed);
+import { AgentHostMcpOAuthMetadataService, IAgentHostMcpOAuthMetadataService } from '../platform/agentHost/common/agentHostMcpOAuthMetadataService.js';
+import { IAgentHostService } from '../platform/agentHost/common/agentService.js';
+import { EditorRemoteAgentHostServiceClient } from '../workbench/services/agentHost/browser/editorRemoteAgentHostServiceClient.js';
+import { IRemoteAgentHostService } from '../platform/agentHost/common/remoteAgentHostService.js';
+import { EditorWindowRemoteAgentHostService } from '../platform/agentHost/browser/remoteAgentHostServiceImpl.js';
+
+registerSingleton(IAgentHostDebugLogsExportService, BrowserAgentHostDebugLogsExportService, InstantiationType.Delayed);
+registerSingleton(IAgentHostMcpOAuthMetadataService, AgentHostMcpOAuthMetadataService, InstantiationType.Delayed);
+registerSingleton(IAgentHostService, EditorRemoteAgentHostServiceClient, InstantiationType.Delayed);
+registerSingleton(IRemoteAgentHostService, EditorWindowRemoteAgentHostService, InstantiationType.Delayed);
