@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { readIgnored } from './readGit';
 import { cp } from '@vscode/fs-copyfile';
 import TelemetryReporter from '@vscode/extension-telemetry';
 import { uniqueNamesGenerator, adjectives, animals, colors, NumberDictionary } from '@joaomoreno/unique-names-generator';
@@ -2709,7 +2710,11 @@ export class Repository implements Disposable {
 	}
 
 	checkIgnore(filePaths: string[]): Promise<Set<string>> {
-		return this.run(Operation.CheckIgnore, () => {
+		return this.run(Operation.CheckIgnore, async () => {
+			const known = await readIgnored(this.root, filePaths.filter(filePath => isDescendant(this.root, filePath)));
+			if (known) {
+				return known;
+			}
 			return new Promise<Set<string>>((resolve, reject) => {
 
 				filePaths = filePaths

@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
+import { readGit, readRefs, readContent, readLog } from './readGit';
 import { promises as fs, exists, realpath } from 'fs';
 import * as path from 'path';
 import * as os from 'os';
@@ -1600,6 +1601,11 @@ export class Repository {
 			args.push('--', options.path);
 		}
 
+
+		const known = await readLog(this.repositoryRoot, options);
+		if (known) {
+			return known.map(commit => ({ ...commit, coAuthors: parseCoAuthors(commit.message) }));
+		}
 		const result = await this.exec(args, spawnOptions);
 		if (result.exitCode) {
 			// An empty repo
@@ -1674,6 +1680,11 @@ export class Repository {
 
 	async buffer(ref: string, filePath: string): Promise<Buffer> {
 		const relativePath = this.sanitizeRelativePath(filePath);
+
+		const known = await readContent(this.repositoryRoot, ref, relativePath);
+		if (known) {
+			return known;
+		}
 		const child = this.stream(['show', '--textconv', `${ref}:${relativePath}`]);
 
 		if (!child.stdout) {
@@ -1699,6 +1710,11 @@ export class Repository {
 	}
 
 	async getObjectDetails(treeish: string, path: string): Promise<{ mode: string; object: string; size: number }> {
+
+		const known = await readGit<{ mode: string; object: string; size: number }>(this.repositoryRoot, 'details', { ref: treeish, path: this.sanitizeRelativePath(path) });
+		if (known) {
+			return known;
+		}
 		if (!treeish || treeish === ':1' || treeish === ':2' || treeish === ':3') { // index
 			const elements = await this.lsfiles(path);
 
@@ -2084,6 +2100,11 @@ export class Repository {
 
 	async getMergeBase(ref1: string, ref2: string, ...refs: string[]): Promise<string | undefined> {
 		try {
+
+			const known = refs.length ? undefined : await readGit<string | null>(this.repositoryRoot, 'mergeBase', { one: ref1, two: ref2 });
+			if (known !== undefined) {
+				return known ?? undefined;
+			}
 			const args = ['merge-base'];
 			if (refs.length !== 0) {
 				args.push('--octopus');
@@ -2590,6 +2611,10 @@ export class Repository {
 			spawnOptions.env!['VSCODE_GIT_FETCH_SILENT'] = 'true';
 		}
 
+
+		if (!options.ref && !options.all && options.depth === undefined && await readGit<boolean>(this.repositoryRoot, 'upToDate', { remote: options.remote, prune: options.prune })) {
+			return;
+		}
 		try {
 			await this.exec(args, spawnOptions);
 		} catch (err) {
@@ -2939,6 +2964,16 @@ export class Repository {
 
 		const disposables: IDisposable[] = [];
 
+
+		const known = await readGit<{ status: IFileStatus[]; statusLength: number; didHitLimit: boolean }>(this.repositoryRoot, 'status', {
+			limit: opts?.limit ?? 10000, similarity: opts?.similarityThreshold, untracked: opts?.untrackedChanges
+		});
+		if (opts?.cancellationToken?.isCancellationRequested) {
+			throw new CancellationError();
+		}
+		if (known) {
+			return known;
+		}
 		const env = { GIT_OPTIONAL_LOCKS: '0' };
 		const args = ['status', '-z'];
 
@@ -3140,6 +3175,11 @@ export class Repository {
 			throw new CancellationError();
 		}
 
+
+		const known = await readRefs<Ref | Branch>(this.repositoryRoot, query);
+		if (known) {
+			return known;
+		}
 		const args = ['for-each-ref'];
 
 		if (query.count) {
@@ -3356,6 +3396,11 @@ export class Repository {
 			return this.getHEAD();
 		}
 
+
+		const known = await readGit<Branch>(this.repositoryRoot, 'branch', { name });
+		if (known) {
+			return known;
+		}
 		const args = ['for-each-ref'];
 
 		let supportsAheadBehind = true;
@@ -3475,7 +3520,8 @@ export class Repository {
 
 	async getCommitTemplate(): Promise<string> {
 		try {
-			const result = await this.exec(['config', '--get', 'commit.template']);
+			const known = await readGit<string | null>(this.repositoryRoot, 'commitTemplate');
+			const result = known === undefined ? await this.exec(['config', '--get', 'commit.template']) : { stdout: known };
 
 			if (!result.stdout) {
 				return '';
@@ -3555,6 +3601,11 @@ export class Repository {
 		}
 
 		try {
+
+			const known = await readGit<string>(this.repositoryRoot, 'resolve', { ref });
+			if (known) {
+				return known;
+			}
 			const result = await this.exec(['rev-parse', ref]);
 			if (result.stderr) {
 				return undefined;
