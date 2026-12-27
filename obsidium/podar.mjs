@@ -54,7 +54,7 @@ const TEST = /(^|\/)(tests?|test-workspace|test-workspaces|testWorkspace|testdat
 const NO_EXTENSION = /^extensions\/(extension-editing|microsoft-authentication|tunnel-forwarding|vscode-[^/]+)\//;
 // pnpm necesita el `package.json` de cada paquete aunque este vacio de codigo.
 const PACKAGE = /(^|\/)(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.pnpmfile\.\w+|\.npmrc)$|\/packageMocks\/|^build\/npm\//;
-const TOP = new Set(['.gitattributes', '.gitignore', '.nvmrc', '.npmrc', 'LICENSE.txt', 'ThirdPartyNotices.txt', 'cglicenses.json', 'cgmanifest.json', 'product.json', 'tsfmt.json']);
+const TOP = new Set(['.gitattributes', '.gitignore', '.nvmrc', '.npmrc', 'LICENSE.txt', 'README.md', 'ThirdPartyNotices.txt', 'cglicenses.json', 'cgmanifest.json', 'product.json', 'tsfmt.json']);
 
 for (const file of entradas) {
 	if (!all.has(file)) {

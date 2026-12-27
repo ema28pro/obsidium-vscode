@@ -1,31 +1,49 @@
-# VS Code para Obsidium
+# obsidium-vscode
 
-El código de VS Code que usa [Obsidium](https://github.com/ema28pro/obsidium-IDE), sin lo que no usa y con nuestros
-cambios escritos en el propio código. VS Code es de Microsoft, con licencia MIT (`LICENSE.txt`).
+Versión reducida de [Visual Studio Code](https://github.com/microsoft/vscode) para
+[Obsidium](https://github.com/ema28pro/obsidium-IDE), un editor que usa la interfaz y las extensiones de VS Code sin
+Electron. Contiene solo las partes que Obsidium necesita, con sus modificaciones aplicadas sobre el código.
 
-- **Rama `vscode`**: lo de Microsoft, solo podado. No se toca a mano.
-- **Rama `main`**: lo anterior con lo nuestro. Aquí se trabaja.
+> [!NOTE]
+> Repositorio en preparación: la versión publicada de Obsidium todavía no se compila a partir de este código.
 
-`git diff vscode main` enseña todo lo que Obsidium cambia. Lo que es entero nuestro está en `src/vs/obsidium/`.
+## Ramas
 
-## Pasar a otra versión de VS Code
+| Rama | Contenido |
+|---|---|
+| `main` | VS Code reducido con las modificaciones de Obsidium |
+| `vscode` | VS Code reducido, sin modificar |
 
+Para ver todas las modificaciones:
+
+```sh
+git diff origin/vscode origin/main
 ```
+
+## Estructura
+
+| Carpeta | Contenido |
+|---|---|
+| `src/vs/` | Interfaz, editor y motor de extensiones de VS Code |
+| `src/vs/obsidium/` | Código propio de Obsidium |
+| `extensions/` | Extensiones incluidas |
+| `obsidium/` | Herramientas para reducir y actualizar el código |
+
+## Actualizar VS Code
+
+Requiere Git y Node.js 24 o posterior, las ramas `main` y `vscode` en local y ningún cambio sin guardar.
+
+```sh
 node obsidium/actualizar.mjs 1.152.0
 ```
 
-Baja esa versión a `vscode`, la poda y la une a `main`. Si Microsoft cambió algo que también cambiamos nosotros, Git
-marca el archivo.
+El comando descarga la versión indicada, la reduce, la guarda en `vscode` y la fusiona en `main`. Si hay conflictos,
+muestra los archivos que se deben resolver.
 
-## Pendiente
+La selección de archivos parte de los puntos de entrada definidos en `obsidium/entradas.json`. Los archivos que se deban
+conservar aunque ninguna entrada los importe se indican en `extra`, en ese mismo archivo.
 
-Obsidium todavía no se construye desde aquí: usa el VS Code de Microsoft y aplica los cambios al empaquetar. Al pasarlo a
-este repositorio, el empaquetado seguirá poniendo el producto (`product.json`), los textos y el límite de memoria de
-TypeScript, y tendrá que apartar de la ventana lo que solo existe en Node (`child_process`, `events`, `stream`,
-`string_decoder` y `base/node/ripgrep`), que usa el buscador.
+## Licencia
 
-## Qué se poda
-
-`obsidium/podar.mjs` sigue los `import` desde las entradas de `obsidium/entradas.json` y quita lo que no alcanza: pruebas,
-la parte de Electron, la línea de comandos, el servidor remoto y las extensiones que no incluimos. Si un cambio nuestro
-necesita un archivo que se había quitado, se añade a `extra`. Con `--ver` solo cuenta.
+VS Code es un proyecto de Microsoft, distribuido con licencia [MIT](LICENSE.txt). Las licencias de terceros están en
+[ThirdPartyNotices.txt](ThirdPartyNotices.txt). Obsidium no está afiliado a Microsoft.
