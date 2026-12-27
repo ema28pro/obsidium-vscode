@@ -8,6 +8,7 @@
 		"src/vs/workbench/services/languageDetection/browser/languageDetectionWebWorkerMain.ts",
 		"src/vs/workbench/services/search/worker/localFileSearchMain.ts",
 		"src/vs/workbench/contrib/output/common/outputLinkComputerMain.ts",
+		"src/vs/workbench/contrib/mediaPreview/browser/imageEncoderWorkerMain.ts",
 		"src/vs/workbench/services/textMate/browser/backgroundTokenization/worker/textMateTokenizationWorker.workerMain.ts",
 		"src/vs/workbench/services/keybinding/browser/keyboardLayouts/layout.contribution.linux.ts",
 		"src/vs/workbench/services/keybinding/browser/keyboardLayouts/layout.contribution.darwin.ts",
