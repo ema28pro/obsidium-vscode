@@ -24,7 +24,8 @@ const all = new Set(files);
 
 const CODE = /\.(ts|tsx|mts|cts|js|mjs|cjs|jsx)$/;
 const IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*|\bnew URL\(\s*|\burl\(\s*)['"]?([^'"()\s]+)['"]?/g;
-const resolveFrom = (file, spec) => {
+const resolveFrom = (file, address) => {
+	const spec = address.replace(/[?#].*$/, '');
 	const base = spec.startsWith('.') ? path.posix.join(path.posix.dirname(file), spec) : spec.startsWith('vs/') ? `src/${spec}` : undefined;
 	if (!base) {
 		return [];
@@ -57,22 +58,27 @@ const DEV = new RegExp([
 	/^src\/.*\.(md|dio\.svg)$/,
 	/^remote\//,
 	/^extensions\/copilot\/(docs|build|\.agents|\.devcontainer|\.eslintplugin|\.github|\.vscode)\//,
-	/^extensions\/copilot\/(CONTRIBUTING\.md|vite\.config\.ts|\.mocha[^/]*|\.vscode-test\.mjs|\.prettierignore)$/,
+	/^extensions\/copilot\/chat-lib\/(?!package\.json$)/,
+	/^extensions\/copilot\/((CONTRIBUTING|SECURITY|CODE_OF_CONDUCT)\.md|\.mocha[^/]*|\.vscode-test\.mjs|\.prettierignore)$/,
 	// `.esbuild.mts` ejecuta `postinstall.ts`; lo que este importa se queda solo.
 	/^extensions\/copilot\/script\/(?!postinstall\.ts$)/,
-	/^extensions\/[^/]+\/build\/update-[^/]+$/,
+	/^extensions\/[^/]+\/(build\/update-[^/]+|esbuild\.browser\.mts)$/,
+	/^extensions\/terminal-suggest\/scripts\//,
+	/\/vite(st)?\.([\w-]+\.)?config\.\w+$/,
+	// De `build`, pnpm solo usa esto.
+	/^build\/(?!npm\/(pnpm|headers|patches)\/)/,
 ].map(({ source }) => source).join('|'));
 // pnpm necesita el `package.json` de cada paquete aunque este vacio de codigo.
 const PACKAGE = /(^|\/)(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.pnpmfile\.\w+|\.npmrc)$|\/packageMocks\/|^build\/npm\//;
 const TOP = new Set(['.gitattributes', '.gitignore', '.nvmrc', '.npmrc', 'LICENSE.txt', 'README.md', 'ThirdPartyNotices.txt', 'cglicenses.json', 'cgmanifest.json', 'product.json', 'tsfmt.json']);
 
-for (const file of entradas) {
+for (const file of [...entradas, ...extra]) {
 	if (!all.has(file)) {
-		throw new Error(`Ya no existe la entrada ${file}`);
+		throw new Error(`Ya no existe ${file}: cambia su ruta en entradas.json`);
 	}
 }
 const extensions = files.filter(file => file.startsWith('extensions/') && !NO_EXTENSION.test(file) && !TEST.test(file) && !DEV.test(file));
-const used = reach([...entradas, ...extra.filter(file => all.has(file)), ...extensions]);
+const used = reach([...entradas, ...extra, ...extensions]);
 // Imagenes, estilos, sonidos y paginas se cargan por su direccion: se quedan los de las carpetas en uso.
 const folders = new Set();
 for (const file of used) {
@@ -97,7 +103,7 @@ const isUsed = file => {
 		return true;
 	}
 	let dir = path.posix.dirname(file);
-	while (/\/(media|pre|images?|icons?)(\/|$)/.test(dir) && !folders.has(dir)) {
+	while (/\/(media|pre|images?|icons?|highlights|injections)(\/|$)/.test(dir) && !folders.has(dir)) {
 		dir = path.posix.dirname(dir);
 	}
 	return folders.has(dir) && (!CODE.test(file) || /\/webview\/browser\/pre\//.test(file));
@@ -106,6 +112,20 @@ const isUsed = file => {
 const size = list => (list.reduce((sum, file) => sum + fs.statSync(path.join(root, file)).size, 0) / 1048576).toFixed(0);
 const removed = files.filter(file => !isUsed(file)), kept = files.length - removed.length;
 console.log(`Se quedan ${kept} archivos (${size(files.filter(isUsed))} MB); sobran ${removed.length} (${size(removed)} MB)`);
+// Lo que el codigo pide por su direccion no sale en los `import`: si se fuera a borrar, se perderia sin aviso.
+const ADDRESS = /\bFileAccess\.as(?:Browser|File)Uri\(\s*['"`](vs\/[^'"`]+)/g;
+const lost = new Set();
+for (const file of used) {
+	if (file.startsWith('src/') && CODE.test(file)) {
+		for (const [, address] of fs.readFileSync(path.join(root, file), 'utf8').matchAll(ADDRESS)) {
+			const start = `src/${address.replace(/\$\{.*$/, '').replace(/\.js$/, '.')}`;
+			removed.filter(name => name.startsWith(start) && !TEST.test(name) && !DEV.test(name)).forEach(name => lost.add(`${name} (lo pide ${file})`));
+		}
+	}
+}
+if (lost.size) {
+	throw new Error(`Se iban a borrar archivos que el codigo pide por su direccion. Anadelos a entradas.json:\n${[...lost].join('\n')}`);
+}
 if (!onlyCount) {
 	for (const file of removed) {
 		fs.rmSync(path.join(root, file));
