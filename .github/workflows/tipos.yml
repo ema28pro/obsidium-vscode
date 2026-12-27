@@ -1,0 +1,35 @@
+name: Tipos
+
+# Revisa los tipos de lo que Obsidium cambia en VS Code.
+on:
+  push:
+    paths-ignore: ['**.md']
+  pull_request:
+    paths-ignore: ['**.md']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tipos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tipos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      # Para saber que ha cambiado Obsidium.
+      - run: git fetch --depth 1 origin vscode:refs/remotes/origin/vscode
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - name: Instalar las dependencias
+        run: |
+          npm install -g "$(node -p "require('./package.json').packageManager")"
+          pnpm install --frozen-lockfile --ignore-scripts
+      - name: Revisar los tipos
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: node obsidium/revisar-tipos.mjs

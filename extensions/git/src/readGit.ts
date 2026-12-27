@@ -1,5 +1,4 @@
 // Pregunta al servidor de Obsidium (git.rs) lo que la extension de Git sacaba arrancando `git.exe`.
-// Los cambios que lo usan estan en `REWRITES`, en port/tools/build/build-extensions.mjs.
 import { relative } from 'node:path';
 import { commands } from 'vscode';
 
