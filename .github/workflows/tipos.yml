@@ -25,6 +25,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
+          # Buscaria pnpm antes de instalarlo.
+          package-manager-cache: false
       - name: Instalar las dependencias
         run: |
           npm install -g "$(node -p "require('./package.json').packageManager")"
