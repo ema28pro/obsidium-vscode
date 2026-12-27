@@ -20,9 +20,9 @@ if (git('status', '--porcelain')) {
 show('fetch', '--depth', '1', '--no-tags', 'https://github.com/microsoft/vscode', version);
 const commit = git('rev-parse', 'FETCH_HEAD');
 show('switch', 'vscode');
-// Lo de VS Code se cambia entero; nuestra carpeta `obsidium` se queda.
-show('rm', '-rq', '--', '.', ':!obsidium');
-show('checkout', commit, '--', '.');
+// Lo de VS Code se cambia entero; la carpeta `obsidium` y el README son propios y se quedan.
+show('rm', '-rq', '--', '.', ':!obsidium', ':!README.md');
+show('checkout', commit, '--', '.', ':!README.md');
 const file = path.join(root, 'obsidium/entradas.json');
 const settings = JSON.parse(fs.readFileSync(file, 'utf8'));
 fs.writeFileSync(file, `${JSON.stringify({ ...settings, version: commit }, null, '\t')}\n`);
