@@ -94,7 +94,10 @@ export abstract class ErrorHandler {
 		const _wasWrapped = Symbol('prepareStackTrace wrapped');
 		let _prepareStackTrace = prepareStackTraceAndFindExtension;
 
-		Object.defineProperty(Error, 'prepareStackTrace', {
+		// Bun's captureStackTrace ignores an accessor here and gives callers such as depd a string, not call sites.
+		if (process.versions.bun) {
+			Error.prepareStackTrace = prepareStackTraceAndFindExtension;
+		} else Object.defineProperty(Error, 'prepareStackTrace', {
 			configurable: false,
 			get() {
 				return _prepareStackTrace;
