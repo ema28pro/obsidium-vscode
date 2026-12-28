@@ -38,10 +38,14 @@ node obsidium/actualizar.mjs 1.152.0
 ```
 
 El comando descarga la versión indicada, la reduce, la guarda en `vscode` y la fusiona en `main`. Si hay conflictos,
-muestra los archivos que se deben resolver.
+muestra los archivos que se deben resolver. Si falla antes de la fusión, las dos ramas quedan como estaban.
 
-La selección de archivos parte de los puntos de entrada definidos en `obsidium/entradas.json`. Los archivos que se deban
-conservar aunque ninguna entrada los importe se indican en `extra`, en ese mismo archivo.
+La selección de archivos parte de los puntos de entrada definidos en `obsidium/entradas.json`. Ese archivo tiene además
+dos listas:
+
+- `extra`: archivos que se conservan aunque ninguna entrada los importe.
+- `descartados`: recursos que el código menciona y Obsidium no incluye. Si aparece otro que no esté en ninguna de las dos
+  listas, el comando se detiene y lo indica.
 
 ## Licencia
 
