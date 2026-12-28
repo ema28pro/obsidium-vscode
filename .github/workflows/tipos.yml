@@ -36,4 +36,6 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=6144
         run: node obsidium/revisar-tipos.mjs
       - name: Revisar los tipos de la extension de TypeScript
-        run: node node_modules/typescript/bin/tsc -p extensions/typescript-language-features --noEmit --pretty false
+        run: |
+          set -o pipefail
+          node node_modules/typescript/bin/tsc -p extensions/typescript-language-features --noEmit --pretty false | sed -E 's/^(.+)\(([0-9]+),[0-9]+\): error (.*)$/::error file=\1,line=\2::\3/; s/^error (.*)$/::error::\1/'
