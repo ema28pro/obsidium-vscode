@@ -51,6 +51,11 @@ export class PluginManager extends Disposable {
 		return Array.from(this._plugins.values()).flat();
 	}
 
+	/** Obsidium: complementos que TypeScript 7 no admite. El de Copilot no hace falta para editar. */
+	public get pluginsNeedingTsServer(): ReadonlyArray<TypeScriptServerPlugin> {
+		return this.plugins.filter(plugin => plugin.extension.id.toLowerCase() !== 'github.copilot-chat');
+	}
+
 	private readonly _onDidUpdatePlugins = this._register(new vscode.EventEmitter<this>());
 	public readonly onDidChangePlugins = this._onDidUpdatePlugins.event;
 

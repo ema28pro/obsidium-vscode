@@ -5,8 +5,8 @@
 
 import * as vscode from 'vscode';
 import { TypeScriptServiceConfiguration } from '../configuration/configuration';
-import { getTsNativeExtension } from '../commands/useTsgo';
-import { readUnifiedConfig, unifiedConfigSection } from '../utils/configuration';
+import { EnableTsgoCommand } from '../commands/useTsgo';
+import { unifiedConfigSection } from '../utils/configuration';
 import { setImmediate } from '../utils/async';
 import { Disposable } from '../utils/dispose';
 import { ITypeScriptVersionProvider, TypeScriptVersion } from './versionProvider';
@@ -140,19 +140,11 @@ export class TypeScriptVersionManager extends Disposable {
 		});
 	}
 
-	private getNativePreviewPickItem(): QuickPickItem | undefined {
-		const nativePreviewExtension = getTsNativeExtension();
-		if (!nativePreviewExtension) {
-			return undefined;
-		}
-
-		const isUsingTsgo = readUnifiedConfig<boolean>('experimental.useTsgo', false, { fallbackSection: 'typescript' });
-
+	private getNativePreviewPickItem(): QuickPickItem {
 		return {
-			label: (isUsingTsgo ? '• ' : '') + vscode.l10n.t("Use TypeScript 7"),
-			description: nativePreviewExtension.packageJSON.version,
+			label: vscode.l10n.t("Use TypeScript 7"),
 			run: async () => {
-				await vscode.commands.executeCommand('typescript.native-preview.enable');
+				await vscode.commands.executeCommand(EnableTsgoCommand.id);
 			},
 		};
 	}

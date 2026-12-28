@@ -4,32 +4,30 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import { PluginManager } from '../tsServer/plugins';
 import { readUnifiedConfig, unifiedConfigSection } from '../utils/configuration';
 import { Command } from './commandManager';
 
-export const tsNativeExtensionOldId = 'typescriptteam.native-preview';
+/** La extension oficial de TypeScript 7: si el usuario la instala, manda ella. */
 export const tsNativeExtensionIds = [
 	'typescriptteam.vscode-typescript',
 	'typescriptteam.vscode-typescript-nightly',
-	tsNativeExtensionOldId
+	'typescriptteam.native-preview',
 ] as const;
 
-export function getTsNativeExtension(): vscode.Extension<unknown> | undefined {
-	for (const extensionId of tsNativeExtensionIds) {
-		const extension = vscode.extensions.getExtension(extensionId);
-		if (extension) {
-			return extension;
-		}
-	}
-
-	return undefined;
-}
-
 export class EnableTsgoCommand implements Command {
-	public readonly id = 'typescript.experimental.enableTsgo';
+	public static readonly id = 'typescript.experimental.enableTsgo';
+	public readonly id = EnableTsgoCommand.id;
+
+	public constructor(private readonly pluginManager: PluginManager) { }
 
 	public async execute(): Promise<void> {
 		await updateTsgoSetting(true);
+
+		const names = this.pluginManager.pluginsNeedingTsServer.map(({ extension }) => extension.packageJSON.displayName ?? extension.id);
+		if (names.length) {
+			vscode.window.showInformationMessage(vscode.l10n.t("TypeScript 6 is still in use because these extensions need it: {0}", [...new Set(names)].join(', ')));
+		}
 	}
 }
 
@@ -41,29 +39,8 @@ export class DisableTsgoCommand implements Command {
 	}
 }
 
-/**
- * Updates the TypeScript Go setting and reloads extension host.
- * @param enable Whether to enable or disable TypeScript Go
- */
 async function updateTsgoSetting(enable: boolean): Promise<void> {
-	const tsgoExtension = getTsNativeExtension();
-	// Error if the TypeScript Go extension is not installed with a button to open the GitHub repo
-	if (!tsgoExtension) {
-		const selection = await vscode.window.showErrorMessage(
-			vscode.l10n.t('The TypeScript Go extension is not installed.'),
-			{
-				title: vscode.l10n.t('Open on GitHub'),
-				isCloseAffordance: true,
-			}
-		);
-
-		if (selection) {
-			await vscode.env.openExternal(vscode.Uri.parse('https://github.com/microsoft/typescript-go'));
-		}
-	}
-
-	const currentValue = readUnifiedConfig<boolean>('experimental.useTsgo', false, { fallbackSection: 'typescript' });
-	if (currentValue === enable) {
+	if (readUnifiedConfig<boolean>('experimental.useTsgo', true, { fallbackSection: 'typescript' }) === enable) {
 		return;
 	}
 
@@ -76,16 +53,6 @@ async function updateTsgoSetting(enable: boolean): Promise<void> {
 		target = vscode.ConfigurationTarget.Workspace;
 	} else if (inspect?.workspaceFolderValue !== undefined || legacyInspect?.workspaceFolderValue !== undefined) {
 		target = vscode.ConfigurationTarget.WorkspaceFolder;
-	} else {
-		// If setting is not defined yet, use the same scope as typescript-go.executablePath
-		const tsgoConfig = vscode.workspace.getConfiguration('typescript-go');
-		const tsgoInspect = tsgoConfig.inspect<string>('executablePath');
-
-		if (tsgoInspect?.workspaceValue !== undefined) {
-			target = vscode.ConfigurationTarget.Workspace;
-		} else if (tsgoInspect?.workspaceFolderValue !== undefined) {
-			target = vscode.ConfigurationTarget.WorkspaceFolder;
-		}
 	}
 
 	await unifiedConfig.update('experimental.useTsgo', enable, target);

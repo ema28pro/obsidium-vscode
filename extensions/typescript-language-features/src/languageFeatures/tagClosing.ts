@@ -6,12 +6,12 @@
 import * as vscode from 'vscode';
 import { DocumentSelector } from '../configuration/documentSelector';
 import { LanguageDescription } from '../configuration/languageDescription';
-import type * as Proto from '../tsServer/protocol/protocol';
-import * as typeConverters from '../typeConverters';
-import { ITypeScriptServiceClient } from '../typescriptService';
 import { Disposable } from '../utils/dispose';
 import { readUnifiedConfig } from '../utils/configuration';
 import { Condition, conditionalRegistration } from './util/dependentRegistration';
+
+/** Devuelve la etiqueta de cierre que falta en esa posicion. */
+export type ClosingTagProvider = (document: vscode.TextDocument, position: vscode.Position, token: vscode.CancellationToken) => Promise<string | undefined>;
 
 class TagClosing extends Disposable {
 
@@ -20,7 +20,7 @@ class TagClosing extends Disposable {
 	private _cancel: vscode.CancellationTokenSource | undefined = undefined;
 
 	constructor(
-		private readonly client: ITypeScriptServiceClient
+		private readonly getClosingTag: ClosingTagProvider
 	) {
 		super();
 		vscode.workspace.onDidChangeTextDocument(
@@ -54,11 +54,6 @@ class TagClosing extends Disposable {
 
 		const activeDocument = vscode.window.activeTextEditor?.document;
 		if (document !== activeDocument) {
-			return;
-		}
-
-		const filepath = this.client.toOpenTsFilePath(document);
-		if (!filepath) {
 			return;
 		}
 
@@ -98,10 +93,9 @@ class TagClosing extends Disposable {
 				? lastChange.range.start.translate({ characterDelta: lastChange.text.length })
 				: new vscode.Position(lastChange.range.start.line + addedLines.length - 1, addedLines[addedLines.length - 1].length);
 
-			const args: Proto.JsxClosingTagRequestArgs = typeConverters.Position.toFileLocationRequestArgs(filepath, position);
 			this._cancel = new vscode.CancellationTokenSource();
-			const response = await this.client.execute('jsxClosingTag', args, this._cancel.token);
-			if (response.type !== 'response' || !response.body) {
+			const insertion = await this.getClosingTag(document, position, this._cancel.token);
+			if (!insertion) {
 				return;
 			}
 
@@ -114,7 +108,6 @@ class TagClosing extends Disposable {
 				return;
 			}
 
-			const insertion = response.body;
 			const activeDocument = activeEditor.document;
 			if (document === activeDocument && activeDocument.version === version) {
 				activeEditor.insertSnippet(
@@ -124,10 +117,10 @@ class TagClosing extends Disposable {
 		}, 100);
 	}
 
-	private getTagSnippet(closingTag: Proto.TextInsertion): vscode.SnippetString {
+	private getTagSnippet(closingTag: string): vscode.SnippetString {
 		const snippet = new vscode.SnippetString();
 		snippet.appendPlaceholder('', 0);
-		snippet.appendText(closingTag.newText);
+		snippet.appendText(closingTag);
 		return snippet;
 	}
 
@@ -163,9 +156,9 @@ function requireActiveDocumentSetting(
 export function register(
 	selector: DocumentSelector,
 	language: LanguageDescription,
-	client: ITypeScriptServiceClient,
+	getClosingTag: ClosingTagProvider,
 ) {
 	return conditionalRegistration([
 		requireActiveDocumentSetting(selector.syntax, language)
-	], () => new TagClosing(client));
+	], () => new TagClosing(getClosingTag));
 }

@@ -14,6 +14,7 @@ import { DiagnosticKind } from './languageFeatures/diagnostics';
 import FileConfigurationManager from './languageFeatures/fileConfigurationManager';
 import { TelemetryReporter } from './logging/telemetry';
 import { CachedResponse } from './tsServer/cachedResponse';
+import * as typeConverters from './typeConverters';
 import { ClientCapability } from './typescriptService';
 import TypeScriptServiceClient from './typescriptServiceClient';
 import TypingsStatus from './ui/typingsStatus';
@@ -94,7 +95,11 @@ export default class LanguageProvider extends Disposable {
 			import('./languageFeatures/signatureHelp').then(provider => this._register(provider.register(selector, this.client))),
 			import('./languageFeatures/smartSelect').then(provider => this._register(provider.register(selector, this.client))),
 			import('./languageFeatures/sourceDefinition').then(provider => this._register(provider.register(this.client, this.commandManager))),
-			import('./languageFeatures/tagClosing').then(provider => this._register(provider.register(selector, this.description, this.client))),
+			import('./languageFeatures/tagClosing').then(provider => this._register(provider.register(selector, this.description, async (document, position, token) => {
+				const file = this.client.toOpenTsFilePath(document);
+				const response = file && await this.client.execute('jsxClosingTag', typeConverters.Position.toFileLocationRequestArgs(file, position), token);
+				return response && response.type === 'response' ? response.body?.newText : undefined;
+			}))),
 			import('./languageFeatures/typeDefinitions').then(provider => this._register(provider.register(selector, this.client))),
 		]);
 	}

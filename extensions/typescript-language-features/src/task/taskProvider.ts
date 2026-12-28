@@ -6,14 +6,13 @@
 import * as jsonc from 'jsonc-parser';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { ITypeScriptServiceClient, ServerResponse } from '../typescriptService';
 import { coalesce } from '../utils/arrays';
 import { raceTimeout } from '../utils/async';
 import { readUnifiedConfig } from '../utils/configuration';
 import { Disposable } from '../utils/dispose';
 import { exists } from '../utils/fs';
 import { isTsConfigFileName } from '../configuration/languageDescription';
-import { Lazy } from '../utils/lazy';
+import { isTypeScriptDocument } from '../configuration/languageIds';
 import { isImplicitProjectConfigFile } from '../tsconfig';
 import { TSConfig, TsConfigProvider } from './tsconfigProvider';
 
@@ -31,6 +30,9 @@ interface TypeScriptTaskDefinition extends vscode.TaskDefinition {
 	option?: string;
 }
 
+/** Devuelve el archivo de configuracion del proyecto al que pertenece un documento. */
+export type ProjectConfigProvider = (document: vscode.TextDocument, token: vscode.CancellationToken) => Promise<string | undefined>;
+
 /**
  * Provides tasks for building `tsconfig.json` files in a project.
  */
@@ -43,7 +45,7 @@ class TscTaskProvider extends Disposable implements vscode.TaskProvider {
 	private readonly tsconfigProvider: TsConfigProvider;
 
 	public constructor(
-		private readonly client: Lazy<ITypeScriptServiceClient>
+		private readonly getProjectConfig: ProjectConfigProvider
 	) {
 		super();
 		this.tsconfigProvider = new TsConfigProvider();
@@ -121,23 +123,11 @@ class TscTaskProvider extends Disposable implements vscode.TaskProvider {
 			}
 		}
 
-		const file = this.getActiveTypeScriptFile();
-		if (!file) {
+		if (!editor || !isTypeScriptDocument(editor.document)) {
 			return [];
 		}
 
-		const response = await Promise.race([
-			this.client.value.execute(
-				'projectInfo',
-				{ file, needFileNameList: false },
-				token),
-			new Promise<typeof ServerResponse.NoContent>(resolve => setTimeout(() => resolve(ServerResponse.NoContent), this.projectInfoRequestTimeout))
-		]);
-		if (response.type !== 'response' || !response.body) {
-			return [];
-		}
-
-		const { configFileName } = response.body;
+		const configFileName = await raceTimeout(this.getProjectConfig(editor.document, token), this.projectInfoRequestTimeout);
 		if (configFileName && !isImplicitProjectConfigFile(configFileName)) {
 			const normalizedConfigPath = path.normalize(configFileName);
 			const uri = vscode.Uri.file(normalizedConfigPath);
@@ -188,17 +178,6 @@ class TscTaskProvider extends Disposable implements vscode.TaskProvider {
 			return path.join(bin, 'tsc.cmd');
 		} else if ((platform === 'linux' || platform === 'darwin') && await exists(vscode.Uri.file(path.join(bin, 'tsc')))) {
 			return path.join(bin, 'tsc');
-		}
-		return undefined;
-	}
-
-	private getActiveTypeScriptFile(): string | undefined {
-		const editor = vscode.window.activeTextEditor;
-		if (editor) {
-			const document = editor.document;
-			if (document && (document.languageId === 'typescript' || document.languageId === 'typescriptreact')) {
-				return this.client.value.toTsFilePath(document.uri);
-			}
 		}
 		return undefined;
 	}
@@ -294,7 +273,7 @@ class TscTaskProvider extends Disposable implements vscode.TaskProvider {
 }
 
 export function register(
-	lazyClient: Lazy<ITypeScriptServiceClient>,
+	getProjectConfig: ProjectConfigProvider,
 ) {
-	return vscode.tasks.registerTaskProvider('typescript', new TscTaskProvider(lazyClient));
+	return vscode.tasks.registerTaskProvider('typescript', new TscTaskProvider(getProjectConfig));
 }

@@ -12,21 +12,19 @@ import { DisableTsgoCommand, tsNativeExtensionIds } from './commands/useTsgo';
 import { registerBaseCommands } from './commands/index';
 import { ElectronServiceConfigurationProvider } from './configuration/configuration.electron';
 import { ExperimentationTelemetryReporter, IExperimentationTelemetryReporter } from './experimentTelemetryReporter';
-import { ExperimentationService } from './experimentationService';
 import { createLazyClientHost, lazilyActivateClient } from './lazyClientHost';
 import { Logger } from './logging/logger';
+import { hasNativeServer, registerNativeClient } from './native/nativeClient';
 import { nodeRequestCancellerFactory } from './tsServer/cancellation.electron';
 import { NodeLogDirectoryProvider } from './tsServer/logDirectoryProvider.electron';
 import { PluginManager } from './tsServer/plugins';
 import { ElectronServiceProcessFactory } from './tsServer/serverProcess.electron';
 import { DiskTypeScriptVersionProvider } from './tsServer/versionProvider.electron';
 import { ActiveJsTsEditorTracker } from './ui/activeJsTsEditorTracker';
-import { suggestNativePreview } from './ui/suggestNativePreview';
 import { onCaseInsensitiveFileSystem } from './utils/fs.electron';
-import { Lazy } from './utils/lazy';
 import { getPackageInfo } from './utils/packageInfo';
 import * as temp from './utils/temp.electron';
-import { conditionalRegistration, requireGlobalUnifiedConfig, requireHasVsCodeExtension } from './languageFeatures/util/dependentRegistration';
+import { Condition, conditionalRegistration, requireGlobalUnifiedConfig, requireHasVsCodeExtension } from './languageFeatures/util/dependentRegistration';
 import { DisposableStore } from './utils/dispose';
 
 export function activate(
@@ -44,13 +42,10 @@ export function activate(
 	let experimentTelemetryReporter: IExperimentationTelemetryReporter | undefined;
 	const packageInfo = getPackageInfo(context);
 	if (packageInfo) {
-		const { name: id, version, aiKey } = packageInfo;
+		const { aiKey } = packageInfo;
 		const vscTelemetryReporter = new VsCodeTelemetryReporter(aiKey);
 		experimentTelemetryReporter = new ExperimentationTelemetryReporter(vscTelemetryReporter);
 		context.subscriptions.push(experimentTelemetryReporter);
-
-		const experimentationService = new ExperimentationService(experimentTelemetryReporter, id, version, context.globalState);
-		suggestNativePreview(context, experimentationService, pluginManager);
 	}
 
 	// Register features that work in both TSGO and non-TSGO modes
@@ -58,11 +53,15 @@ export function activate(
 		context.subscriptions.push(module.register());
 	});
 
-	// Conditionally register features based on whether TSGO is enabled
+	// Obsidium: TypeScript 7 viene incluido. Se usa el 6 si se desactiva o si una extension necesita sus complementos.
+	const hasExternalNative = () => tsNativeExtensionIds.some(id => vscode.extensions.getExtension(id));
+	const hasNative = hasNativeServer(context);
 	context.subscriptions.push(conditionalRegistration([
 		requireGlobalUnifiedConfig('experimental.useTsgo', { fallbackSection: 'typescript' }),
-		requireHasVsCodeExtension(tsNativeExtensionIds),
-	], () => {
+		new Condition(
+			() => hasExternalNative() || hasNative && !pluginManager.pluginsNeedingTsServer.length,
+			handler => vscode.Disposable.from(vscode.extensions.onDidChange(handler), pluginManager.onDidChangePlugins(handler))),
+	], () => conditionalRegistration([requireHasVsCodeExtension(tsNativeExtensionIds)], () => {
 		// TSGO. Only register a small set of features that don't use TS Server
 		const disposables = new DisposableStore();
 
@@ -70,7 +69,7 @@ export function activate(
 		commandManager.register(new DisableTsgoCommand());
 
 		return disposables;
-	}, () => {
+	}, () => registerNativeClient(context)), () => {
 		// Normal registration path
 		const disposables = new DisposableStore();
 
@@ -98,7 +97,12 @@ export function activate(
 		registerBaseCommands(commandManager, lazyClientHost, pluginManager, activeJsTsEditorTracker);
 
 		import('./task/taskProvider').then(module => {
-			disposables.add(module.register(new Lazy(() => lazyClientHost.value.serviceClient)));
+			disposables.add(module.register(async (document, token) => {
+				const client = lazyClientHost.value.serviceClient;
+				const file = client.toTsFilePath(document.uri);
+				const response = file && await client.execute('projectInfo', { file, needFileNameList: false }, token);
+				return response && response.type === 'response' ? response.body?.configFileName : undefined;
+			}));
 		});
 
 		disposables.add(lazilyActivateClient(lazyClientHost, pluginManager, activeJsTsEditorTracker));
