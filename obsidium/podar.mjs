@@ -10,9 +10,13 @@ const onlyCount = process.argv.includes('--ver');
 const files = [];
 (function walk(dir) {
 	for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+		// En una carpeta de trabajo de Git, `.git` es un archivo.
+		if (/^(\.git|node_modules)$/.test(entry.name)) {
+			continue;
+		}
 		const file = dir ? `${dir}/${entry.name}` : entry.name;
 		if (entry.isDirectory()) {
-			if (!/^(\.git|node_modules)$/.test(entry.name) && file !== 'obsidium') {
+			if (file !== 'obsidium') {
 				walk(file);
 			}
 		} else {
@@ -113,13 +117,14 @@ const size = list => (list.reduce((sum, file) => sum + fs.statSync(path.join(roo
 const removed = files.filter(file => !isUsed(file)), kept = files.length - removed.length;
 console.log(`Se quedan ${kept} archivos (${size(files.filter(isUsed))} MB); sobran ${removed.length} (${size(removed)} MB)`);
 // Lo que el codigo pide por su direccion no sale en los `import`: si se fuera a borrar, se perderia sin aviso.
-const ADDRESS = /\bFileAccess\.as(?:Browser|File)Uri\(\s*['"`](vs\/[^'"`]+)/g;
+const ADDRESS = /(?:\bAppResourcePath = |\bFileAccess\.as(?:Browser|File)Uri\(\s*)['"`](vs\/[^'"`]+)/g;
 const lost = new Set();
 for (const file of used) {
 	if (file.startsWith('src/') && CODE.test(file)) {
 		for (const [, address] of fs.readFileSync(path.join(root, file), 'utf8').matchAll(ADDRESS)) {
 			const start = `src/${address.replace(/\$\{.*$/, '').replace(/\.js$/, '.')}`;
-			removed.filter(name => name.startsWith(start) && !TEST.test(name) && !DEV.test(name) && !descartados.some(known => name.startsWith(known))).forEach(name => lost.add(`${name} (lo pide ${file})`));
+			const isTemplate = address.includes('${');
+			removed.filter(name => name.startsWith(start) && !(isTemplate && CODE.test(name)) && !TEST.test(name) && !DEV.test(name) && !descartados.some(known => name.startsWith(known))).forEach(name => lost.add(`${name} (lo pide ${file})`));
 		}
 	}
 }
