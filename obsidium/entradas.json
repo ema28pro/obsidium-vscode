@@ -20,5 +20,10 @@
 		"src/bootstrap-node.ts",
 		"src/vs/base/node/unc.ts",
 		"src/vs/platform/agentHost/browser/nullAgentHostService.ts"
+	],
+	"descartados": [
+		"src/vs/workbench/contrib/externalTerminal/node/",
+		"src/vs/workbench/contrib/welcomeGettingStarted/common/media/empty.ts",
+		"src/vs/sessions/services/chatBackground/browser/media/koi-"
 	]
 }
