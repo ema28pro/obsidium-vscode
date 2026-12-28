@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
-const { entradas, extra } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'entradas.json'), 'utf8'));
+const { entradas, extra, descartados } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'entradas.json'), 'utf8'));
 const onlyCount = process.argv.includes('--ver');
 
 const files = [];
@@ -119,12 +119,12 @@ for (const file of used) {
 	if (file.startsWith('src/') && CODE.test(file)) {
 		for (const [, address] of fs.readFileSync(path.join(root, file), 'utf8').matchAll(ADDRESS)) {
 			const start = `src/${address.replace(/\$\{.*$/, '').replace(/\.js$/, '.')}`;
-			removed.filter(name => name.startsWith(start) && !TEST.test(name) && !DEV.test(name)).forEach(name => lost.add(`${name} (lo pide ${file})`));
+			removed.filter(name => name.startsWith(start) && !TEST.test(name) && !DEV.test(name) && !descartados.some(known => name.startsWith(known))).forEach(name => lost.add(`${name} (lo pide ${file})`));
 		}
 	}
 }
 if (lost.size) {
-	throw new Error(`Se iban a borrar archivos que el codigo pide por su direccion. Anadelos a entradas.json:\n${[...lost].join('\n')}`);
+	throw new Error(`Se iban a borrar archivos que el codigo pide por su direccion. Anadelos en entradas.json a "extra", o a "descartados" si Obsidium no los usa:\n${[...lost].join('\n')}`);
 }
 if (!onlyCount) {
 	for (const file of removed) {
