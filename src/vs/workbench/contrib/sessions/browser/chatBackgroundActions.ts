@@ -17,6 +17,7 @@ import { IFileDialogService } from '../../../../platform/dialogs/common/dialogs.
 import { IQuickInputService, IQuickPickItem, QuickPickInput } from '../../../../platform/quickinput/common/quickInput.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { IsSessionsWindowContext } from '../../../common/contextkeys.js';
+import { hasAnimatedChatBackgrounds } from '../../../../obsidium/chatBackgrounds.js';
 import { CHAT_CATEGORY } from '../../chat/browser/actions/chatActions.js';
 import { ChatContextKeys } from '../../chat/common/actions/chatContextKeys.js';
 import { INewSessionInAgentsWindowOptions } from '../../chat/common/chatSessionsService.js';
@@ -181,7 +182,8 @@ class SetChatBackgroundAction extends Action2 {
 			label: basename(image) || image.fsPath,
 			detail: image.fsPath,
 		}));
-		const items: QuickPickInput<ChatBackgroundTypeItem>[] = [...chatBackgroundTypeItems];
+		const animated = await hasAnimatedChatBackgrounds();
+		const items: QuickPickInput<ChatBackgroundTypeItem>[] = chatBackgroundTypeItems.filter(item => animated || !item.kind.startsWith('koi-'));
 		if (canGenerate) {
 			items.push({ type: 'separator' }, generateChatBackgroundTypeItem);
 		}
