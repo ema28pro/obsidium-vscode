@@ -214,6 +214,11 @@ export class LanguageModelsConfigurationService extends Disposable implements IL
 
 	private async withLanguageModelsProviderGroups(update?: (languageModelsProviderGroups: LanguageModelsProviderGroups) => Promise<LanguageModelsProviderGroups>): Promise<LanguageModelsProviderGroups> {
 		const exists = await this.fileService.exists(this.modelsConfigurationFile);
+		// Abrirlo como documento despierta la extension de JSON y su servidor: si no hay nada, no hace falta.
+		if (!update && !this.textFileService.files.get(this.modelsConfigurationFile)
+			&& (!exists || (await this.fileService.readFile(this.modelsConfigurationFile)).value.toString().trim() === '[]')) {
+			return [];
+		}
 		if (!exists) {
 			await this.fileService.writeFile(this.modelsConfigurationFile, VSBuffer.fromString(JSON.stringify([], undefined, '\t')));
 		}
