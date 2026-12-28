@@ -68,6 +68,8 @@ const DEV = new RegExp([
 	/^extensions\/copilot\/script\/(?!postinstall\.ts$)/,
 	/^extensions\/[^/]+\/(build\/update-[^/]+|esbuild\.browser\.mts)$/,
 	/^extensions\/terminal-suggest\/scripts\//,
+	// El servidor de JSON esta en Rust, en el otro repositorio.
+	/^extensions\/json-language-features\/(server|client\/src\/browser)\//,
 	/\/vite(st)?\.([\w-]+\.)?config\.\w+$/,
 	// De `build`, pnpm solo usa esto.
 	/^build\/(?!npm\/(pnpm|headers|patches)\/)/,

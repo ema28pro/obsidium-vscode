@@ -24,7 +24,6 @@ packages:
   - extensions/ipynb
   - extensions/jake
   - extensions/json-language-features
-  - extensions/json-language-features/server
   - extensions/markdown-language-features
   - extensions/markdown-language-features/test-workspace/checkbox-count-extension
   - extensions/markdown-math

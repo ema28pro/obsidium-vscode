@@ -25,18 +25,12 @@ export async function activate(context: ExtensionContext) {
 	const logOutputChannel = window.createOutputChannel(languageServerDescription, { log: true });
 	context.subscriptions.push(logOutputChannel);
 
-	const serverMain = `./server/${clientPackageJSON.main.indexOf('/dist/') !== -1 ? 'dist' : 'out'}/node/jsonServerMain`;
-	const serverModule = context.asAbsolutePath(serverMain);
-
-	// The debug options for the server
-	const debugOptions = { execArgv: ['--nolazy', '--inspect=' + (6000 + Math.round(Math.random() * 999))] };
-
-	// If the extension is launch in debug mode the debug server options are use
-	// Otherwise the run options are used
-	const serverOptions: ServerOptions = {
-		run: { module: serverModule, transport: TransportKind.ipc },
-		debug: { module: serverModule, transport: TransportKind.ipc, options: debugOptions }
-	};
+	// El servidor es el propio Obsidium con otra opcion.
+	const command = process.env['OBSIDIUM_JSON_SERVER'];
+	if (!command) {
+		throw new Error('Falta OBSIDIUM_JSON_SERVER: el servidor de JSON lo pone Obsidium.');
+	}
+	const serverOptions: ServerOptions = { command, args: ['--json-language-server'], transport: TransportKind.stdio };
 
 	const newLanguageClient: LanguageClientConstructor = (id: string, name: string, clientOptions: LanguageClientOptions) => {
 		return new LanguageClient(id, name, serverOptions, clientOptions);
